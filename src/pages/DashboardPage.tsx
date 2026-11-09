@@ -1,16 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import {
-  MessageSquare,
-  ShoppingCart,
-  IndianRupee,
-  TrendingUp,
-  Building2,
-  RefreshCw,
-  AlertTriangle,
-  UtensilsCrossed,
-  Inbox,
-} from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Building2, RefreshCw, AlertTriangle, Inbox, Mic, ArrowUpRight } from "lucide-react";
 import {
   Area,
   AreaChart,
@@ -23,41 +13,48 @@ import {
   YAxis,
 } from "recharts";
 import { useAuthStore } from "@/stores/authStore";
-import { getOverview } from "@/api/analytics";
-import { listTenants } from "@/api/tenants";
-import type { AnalyticsOverview, DailyAnalytics } from "@/types/analytics";
+import { getOverview, listConversations } from "@/api/analytics";
+import { getTenant, listTenants } from "@/api/tenants";
+import type { AnalyticsOverview, ConversationLog, DailyAnalytics } from "@/types/analytics";
 import type { Tenant } from "@/types/tenant";
-import StatCard from "@/components/shared/StatCard";
 import PageHeader from "@/components/shared/PageHeader";
-import LiveSignal from "@/components/shared/LiveSignal";
 import SegmentedControl from "@/components/shared/SegmentedControl";
 import EmptyState from "@/components/shared/EmptyState";
 import Button from "@/components/shared/Button";
-import { Card, CardHeader, CardBody } from "@/components/shared/Card";
+import Waveform from "@/components/shared/Waveform";
 import { DashboardSkeleton } from "@/components/shared/Skeleton";
 import { SERIES, CHART_INK, axisProps, ChartTooltip, Legend } from "@/lib/chart";
 import {
+  cn,
   formatCurrency,
   formatCompact,
   formatCompactCurrency,
   formatDuration,
   formatShortDate,
+  formatTimeAgo,
   percentChange,
   sumBy,
 } from "@/lib/utils";
 
 const RANGES = [
-  { value: 7, label: "7D" },
-  { value: 14, label: "14D" },
-  { value: 30, label: "30D" },
-  { value: 90, label: "90D" },
+  { value: 7, label: "7 days" },
+  { value: 30, label: "30 days" },
+  { value: 90, label: "90 days" },
 ];
+
+const OUTCOME_LABEL: Record<string, string> = {
+  ordered: "Order placed",
+  browsed: "Browsed menu",
+  cancelled: "Cancelled",
+};
+
+/** Neutral bar colour for "calls" so the teal orders series is the one that reads. */
+const CALLS_INK = "#d4d4d8";
 
 /**
  * Split the window in half and compare the later half to the earlier one.
  * This is the only honest period-over-period signal available from a single
- * overview response — label it as such rather than implying a server-computed
- * comparison against the true preceding window.
+ * overview response, so it's labelled as such.
  */
 function halves(rows: DailyAnalytics[]) {
   if (rows.length < 4) return null;
@@ -70,10 +67,12 @@ export default function DashboardPage() {
   const navigate = useNavigate();
 
   const [data, setData] = useState<AnalyticsOverview | null>(null);
+  const [calls, setCalls] = useState<ConversationLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [ownTenant, setOwnTenant] = useState<Tenant | null>(null);
   const [selectedTenantId, setSelectedTenantId] = useState("");
   const [tenantsResolved, setTenantsResolved] = useState(false);
   const [days, setDays] = useState(30);
@@ -90,27 +89,36 @@ export default function DashboardPage() {
           else setLoading(false);
         })
         .catch(() => {
-          setError("Failed to load tenants.");
+          setError("Couldn't load your workspaces. Check that the backend is running, then try again.");
           setLoading(false);
         })
         .finally(() => setTenantsResolved(true));
     } else if (user.tenant_id) {
       setSelectedTenantId(user.tenant_id);
       setTenantsResolved(true);
+      // Only for the page title; the dashboard works without it.
+      getTenant(user.tenant_id).then(setOwnTenant).catch(() => {});
     } else {
       setLoading(false);
       setTenantsResolved(true);
     }
   }, [user, isSuperAdmin]);
 
-  const fetchOverview = useCallback(
+  const fetchAll = useCallback(
     (opts?: { silent?: boolean }) => {
       if (!selectedTenantId) return;
       if (opts?.silent) setRefreshing(true);
       else setLoading(true);
       setError("");
-      getOverview(selectedTenantId, days)
-        .then(setData)
+      Promise.all([
+        getOverview(selectedTenantId, days),
+        // The band is a bonus: if it fails, the dashboard still renders.
+        listConversations(selectedTenantId, 1, 4).catch(() => null),
+      ])
+        .then(([overview, recent]) => {
+          setData(overview);
+          setCalls(recent?.conversations ?? []);
+        })
         .catch(() =>
           setError(
             "The analytics service didn't respond. Check that the backend is reachable, then try again.",
@@ -125,8 +133,8 @@ export default function DashboardPage() {
   );
 
   useEffect(() => {
-    fetchOverview();
-  }, [fetchOverview]);
+    fetchAll();
+  }, [fetchAll]);
 
   const daily = data?.daily_breakdown ?? [];
 
@@ -134,7 +142,7 @@ export default function DashboardPage() {
     () =>
       daily.map((d) => ({
         date: formatShortDate(d.date),
-        conversations: d.total_conversations,
+        calls: d.total_conversations,
         orders: d.total_orders,
         revenue: d.total_revenue,
       })),
@@ -153,38 +161,40 @@ export default function DashboardPage() {
       return c === 0 ? 0 : (ord(r) / c) * 100;
     };
     return {
-      conversations: percentChange(conv(current), conv(previous)),
+      calls: percentChange(conv(current), conv(previous)),
       orders: percentChange(ord(current), ord(previous)),
       revenue: percentChange(rev(current), rev(previous)),
       conversion: percentChange(rate(current), rate(previous)),
     };
   }, [daily]);
 
-  const deltaLabel = deltas ? "vs. earlier half" : undefined;
-  const selectedTenant = tenants.find((t) => t.id === selectedTenantId);
+  const selectedTenant = isSuperAdmin
+    ? tenants.find((t) => t.id === selectedTenantId)
+    : ownTenant;
+  const title = selectedTenant?.name ?? "Dashboard";
 
   // ── Non-data states ────────────────────────────────────────────────
 
   if (loading) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Dashboard" subtitle="Loading your workspace…" />
+        <PageHeader title={title} subtitle="Loading your workspace…" />
         <DashboardSkeleton />
       </div>
     );
   }
 
-  if (isSuperAdmin && tenantsResolved && tenants.length === 0) {
+  if (isSuperAdmin && tenantsResolved && tenants.length === 0 && !error) {
     return (
       <div className="space-y-6">
         <PageHeader title="Dashboard" />
         <EmptyState
           icon={<Building2 size={24} />}
-          title="No workspaces yet"
-          description="Analytics appear once you create a tenant and its voice agent starts handling conversations."
+          title="Create your first tenant"
+          description="Analytics appear once a tenant exists and its voice agent starts taking calls."
           action={
             <Button variant="primary" icon={<Building2 size={15} />} onClick={() => navigate("/tenants")}>
-              Create your first tenant
+              Create tenant
             </Button>
           }
         />
@@ -198,8 +208,8 @@ export default function DashboardPage() {
         <PageHeader title="Dashboard" />
         <EmptyState
           icon={<AlertTriangle size={24} />}
-          title="No workspace assigned"
-          description="Your account isn't linked to a tenant yet. Ask a super admin to assign one, then refresh this page."
+          title="Your account isn't linked to a restaurant yet"
+          description="An administrator needs to connect your account to a workspace. Once they do, refresh this page to see your calls and orders."
         />
       </div>
     );
@@ -208,14 +218,14 @@ export default function DashboardPage() {
   if (error || !data) {
     return (
       <div className="space-y-6">
-        <PageHeader title="Dashboard" />
+        <PageHeader title={title} />
         <EmptyState
           icon={<AlertTriangle size={24} />}
           tone="danger"
           title="Couldn't load analytics"
           description={error || "The analytics service didn't return any data for this workspace."}
           action={
-            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => fetchOverview()}>
+            <Button variant="secondary" icon={<RefreshCw size={15} />} onClick={() => fetchAll()}>
               Try again
             </Button>
           }
@@ -224,30 +234,22 @@ export default function DashboardPage() {
     );
   }
 
-  // Defend against partial payloads — a dashboard should degrade to zeros,
-  // never white-screen because one optional array is absent.
+  // Degrade to zeros rather than white-screen on a partial payload.
   const topItems = data.top_items ?? [];
-  const totalConversations = data.total_conversations ?? 0;
+  const totalCalls = data.total_conversations ?? 0;
   const totalOrders = data.total_orders ?? 0;
   const totalRevenue = data.total_revenue ?? 0;
   const conversionRate = data.conversion_rate ?? 0;
   const avgSession = data.avg_session_duration ?? 0;
-
-  const hasActivity = totalConversations > 0 || totalOrders > 0;
   const maxItemCount = Math.max(1, ...topItems.map((i) => i.count));
 
   return (
-    <div className="animate-fade-up space-y-6">
+    <div className="animate-fade-up space-y-7">
       <PageHeader
-        title="Dashboard"
-        subtitle={
-          selectedTenant
-            ? `${selectedTenant.name} · last ${days} days`
-            : `Performance over the last ${days} days`
-        }
+        title={title}
+        subtitle={`Calls and orders over the last ${days} days`}
         actions={
           <>
-            {hasActivity && <LiveSignal className="mr-0.5" />}
             {isSuperAdmin && tenants.length > 0 && (
               <select
                 value={selectedTenantId}
@@ -262,247 +264,254 @@ export default function DashboardPage() {
                 ))}
               </select>
             )}
-            <SegmentedControl
-              aria-label="Time range"
-              value={days}
-              onChange={setDays}
-              options={RANGES}
-            />
+            <SegmentedControl aria-label="Time range" value={days} onChange={setDays} options={RANGES} />
             <Button
               size="sm"
               variant="ghost"
               aria-label="Refresh"
-              onClick={() => fetchOverview({ silent: true })}
+              title="Refresh"
+              onClick={() => fetchAll({ silent: true })}
               className="h-9 w-9 px-0"
-              icon={
-                <RefreshCw
-                  size={15}
-                  className={refreshing ? "animate-spin" : undefined}
-                />
-              }
+              icon={<RefreshCw size={15} className={refreshing ? "animate-spin" : undefined} />}
             />
           </>
         }
       />
 
-      {/* ── Key figures ─────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          label="Conversations"
-          value={totalConversations.toLocaleString("en-IN")}
-          icon={<MessageSquare size={17} />}
-          accent={SERIES[1]}
-          delta={deltas?.conversations}
-          deltaLabel={deltaLabel}
-          spark={daily.map((d) => d.total_conversations)}
-        />
-        <StatCard
-          label="Orders"
-          value={totalOrders.toLocaleString("en-IN")}
-          icon={<ShoppingCart size={17} />}
-          accent={SERIES[2]}
-          delta={deltas?.orders}
-          deltaLabel={deltaLabel}
-          spark={daily.map((d) => d.total_orders)}
-        />
-        <StatCard
-          label="Revenue"
-          value={formatCurrency(totalRevenue)}
-          icon={<IndianRupee size={17} />}
-          accent={SERIES[3]}
-          delta={deltas?.revenue}
-          deltaLabel={deltaLabel}
-          spark={daily.map((d) => d.total_revenue)}
-        />
-        <StatCard
-          label="Conversion rate"
-          value={`${conversionRate}%`}
-          icon={<TrendingUp size={17} />}
-          accent={SERIES[1]}
-          delta={deltas?.conversion}
-          hint={`Avg. session ${formatDuration(Math.round(avgSession))}`}
-          spark={daily.map((d) => d.conversion_rate ?? 0)}
-        />
-      </div>
+      <CallsBand calls={calls} />
 
-      {/* ── Trends ──────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* Single series: the title names it, so no legend box. */}
-        <Card className="xl:col-span-2">
-          <CardHeader
-            title="Revenue"
-            subtitle={`Daily total · last ${days} days`}
-            action={
-              <span className="text-sm font-semibold text-text">
-                {formatCurrency(totalRevenue)}
-              </span>
-            }
-          />
-          <CardBody className="pt-4">
-            <div className="h-[260px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                {/* right margin leaves room for the final x tick to render
-                    in full rather than being clipped by the plot edge */}
-                <AreaChart data={chartData} margin={{ top: 4, right: 20, bottom: 0, left: -8 }}>
-                  <defs>
-                    <linearGradient id="revenueWash" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor={SERIES[3]} stopOpacity={0.22} />
-                      <stop offset="100%" stopColor={SERIES[3]} stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    vertical={false}
-                    stroke={CHART_INK.grid}
-                    strokeWidth={1}
-                  />
-                  <XAxis
-                    dataKey="date"
-                    {...axisProps}
-                    interval="preserveStartEnd"
-                    minTickGap={28}
-                  />
-                  <YAxis
-                    {...axisProps}
-                    width={56}
-                    tickFormatter={(v: number) => formatCompactCurrency(v)}
-                  />
-                  <Tooltip
-                    cursor={{ stroke: CHART_INK.axis, strokeWidth: 1 }}
-                    content={
-                      <ChartTooltip format={{ revenue: (v) => formatCurrency(v) }} />
-                    }
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="revenue"
-                    name="Revenue"
-                    stroke={SERIES[3]}
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="url(#revenueWash)"
-                    activeDot={{
-                      r: 4,
-                      fill: SERIES[3],
-                      stroke: CHART_INK.surface,
-                      strokeWidth: 2,
-                    }}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </CardBody>
-        </Card>
+      {/* ── Metric strip: one row of figures divided by hairlines ─────── */}
+      <dl className="grid grid-cols-2 gap-px border-y border-border bg-border sm:grid-cols-3 xl:grid-cols-5">
+        <Metric label="Calls" value={totalCalls.toLocaleString("en-IN")} delta={deltas?.calls} />
+        <Metric label="Orders placed" value={totalOrders.toLocaleString("en-IN")} delta={deltas?.orders} />
+        <Metric label="Revenue" value={formatCurrency(totalRevenue)} delta={deltas?.revenue} />
+        <Metric label="Call to order" value={`${Math.round(conversionRate)}%`} delta={deltas?.conversion} />
+        <Metric label="Average call" value={formatDuration(Math.round(avgSession))} />
+      </dl>
+      {deltas && (
+        <p className="-mt-4 text-xs text-text-dim">
+          Changes compare the second half of this period with the first half.
+        </p>
+      )}
 
-        {/* Top items decompose Orders, so they carry the Orders hue. */}
-        <Card>
-          <CardHeader title="Top ordered items" subtitle={`Across the last ${days} days`} />
-          <CardBody className="pt-4">
-            {topItems.length > 0 ? (
-              <ol className="space-y-3.5">
-                {topItems.slice(0, 6).map((item, i) => (
-                  <li key={item.name}>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="flex min-w-0 items-baseline gap-2">
-                        <span className="tabular w-4 shrink-0 text-xs text-text-dim">
-                          {i + 1}
-                        </span>
-                        <span className="truncate text-sm text-text">{item.name}</span>
-                      </span>
-                      <span className="tabular shrink-0 text-sm font-semibold text-text">
-                        {item.count}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 ml-6 h-1.5 overflow-hidden rounded-full bg-bg-hover">
-                      <div
-                        className="h-full rounded-full transition-[width] duration-500"
-                        style={{
-                          width: `${(item.count / maxItemCount) * 100}%`,
-                          backgroundColor: SERIES[2],
-                        }}
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-14 text-center">
-                <Inbox size={22} className="text-text-dim" />
-                <p className="mt-3 text-sm text-text-muted">No items ordered yet</p>
-                <p className="mt-1 text-xs text-text-dim">
-                  Ranked items appear once orders come in.
-                </p>
-              </div>
-            )}
-          </CardBody>
-        </Card>
-      </div>
-
-      {/* Two series, same unit (counts) — one axis, legend always present. */}
-      <Card>
-        <CardHeader
-          title="Conversations vs. orders"
-          subtitle="Daily counts on a shared scale"
-          action={
+      {/* ── Trends ───────────────────────────────────────────────────── */}
+      <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section aria-labelledby="calls-orders-h">
+          <div className="mb-4 flex items-center justify-between gap-4">
+            <h2 id="calls-orders-h" className="text-[15px] font-semibold text-text">
+              Calls and orders by day
+            </h2>
             <Legend
               items={[
-                { label: "Conversations", color: SERIES[1] },
-                { label: "Orders", color: SERIES[2] },
+                { label: "Calls", color: CALLS_INK },
+                { label: "Orders", color: SERIES[1] },
               ]}
             />
-          }
-        />
-        <CardBody className="pt-4">
-          <div className="h-[260px] w-full">
+          </div>
+          <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={chartData}
-                margin={{ top: 4, right: 20, bottom: 0, left: -12 }}
-                barGap={2}
-              >
+              <BarChart data={chartData} margin={{ top: 4, right: 12, bottom: 0, left: -12 }} barGap={2}>
                 <CartesianGrid vertical={false} stroke={CHART_INK.grid} strokeWidth={1} />
                 <XAxis dataKey="date" {...axisProps} interval="preserveStartEnd" minTickGap={28} />
-                <YAxis {...axisProps} width={48} tickFormatter={(v: number) => formatCompact(v)} />
-                <Tooltip
-                  cursor={{ fill: "rgba(255,255,255,0.035)" }}
-                  content={<ChartTooltip />}
-                />
-                <Bar
-                  dataKey="conversations"
-                  name="Conversations"
-                  fill={SERIES[1]}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={24}
-                />
-                <Bar
-                  dataKey="orders"
-                  name="Orders"
-                  fill={SERIES[2]}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={24}
-                />
+                <YAxis {...axisProps} width={44} tickFormatter={(v: number) => formatCompact(v)} />
+                <Tooltip cursor={{ fill: "rgba(24,24,27,0.04)" }} content={<ChartTooltip />} />
+                <Bar dataKey="calls" name="Calls" fill={CALLS_INK} radius={[3, 3, 0, 0]} maxBarSize={18} />
+                <Bar dataKey="orders" name="Orders" fill={SERIES[1]} radius={[3, 3, 0, 0]} maxBarSize={18} />
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </CardBody>
-      </Card>
+        </section>
 
-      {!hasActivity && (
-        <div className="flex items-start gap-3 rounded-card border border-border bg-bg-card/60 px-4 py-3.5">
-          <UtensilsCrossed size={16} className="mt-0.5 shrink-0 text-text-dim" />
-          <p className="text-sm text-text-muted">
-            No activity recorded in this window yet. Charts will fill in once the voice agent
-            starts handling live conversations —{" "}
-            <button
-              onClick={() => navigate("/voice-test")}
-              className="font-medium text-accent-light underline-offset-2 hover:underline"
-            >
-              run a voice test
-            </button>{" "}
-            to generate your first session.
-          </p>
+        <section aria-labelledby="top-items-h">
+          <h2 id="top-items-h" className="mb-3 text-[15px] font-semibold text-text">
+            Most ordered
+          </h2>
+          {topItems.length > 0 ? (
+            <ol className="divide-y divide-border border-t border-border">
+              {topItems.slice(0, 6).map((item) => (
+                <li key={item.name} className="relative flex items-center justify-between gap-3 py-2.5">
+                  {/* Share of the top item, drawn behind the row as a quiet bar */}
+                  <span
+                    aria-hidden
+                    className="absolute inset-y-1.5 left-0 rounded-[5px] bg-accent/[0.07]"
+                    style={{ width: `${(item.count / maxItemCount) * 100}%` }}
+                  />
+                  <span className="relative truncate pl-2 text-sm text-text">{item.name}</span>
+                  <span className="tabular relative pr-1 text-sm text-text-muted">{item.count}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="flex flex-col items-start border-t border-border py-6">
+              <Inbox size={20} className="text-text-dim" />
+              <p className="mt-2 text-sm text-text-muted">Your best sellers show up here once orders come in.</p>
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section aria-labelledby="revenue-h" className="border-t border-border pt-6">
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <h2 id="revenue-h" className="text-[15px] font-semibold text-text">
+            Revenue by day
+          </h2>
+          <span className="tabular font-display text-sm font-semibold text-text">
+            {formatCurrency(totalRevenue)}
+          </span>
         </div>
+        <div className="h-[220px] w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 4, right: 16, bottom: 0, left: -8 }}>
+              <CartesianGrid vertical={false} stroke={CHART_INK.grid} strokeWidth={1} />
+              <XAxis dataKey="date" {...axisProps} interval="preserveStartEnd" minTickGap={28} />
+              <YAxis {...axisProps} width={56} tickFormatter={(v: number) => formatCompactCurrency(v)} />
+              <Tooltip
+                cursor={{ stroke: CHART_INK.axis, strokeWidth: 1 }}
+                content={<ChartTooltip format={{ revenue: (v) => formatCurrency(v) }} />}
+              />
+              <Area
+                type="monotone"
+                dataKey="revenue"
+                name="Revenue"
+                stroke={SERIES[1]}
+                strokeWidth={2}
+                fill={SERIES[1]}
+                fillOpacity={0.07}
+                activeDot={{ r: 4, fill: SERIES[1], stroke: CHART_INK.surface, strokeWidth: 2 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// ── Pieces ────────────────────────────────────────────────────────────
+
+function Metric({ label, value, delta }: { label: string; value: string; delta?: number | null }) {
+  const hasDelta = delta != null && Number.isFinite(delta);
+  const rounded = hasDelta ? Math.round(delta!) : 0;
+  return (
+    // Five figures on a 2- or 3-column grid: the last one spans the leftover
+    // cells so the hairline grid never shows an empty slot.
+    <div className="bg-bg px-4 py-4 last:col-span-2 sm:px-5 xl:first:pl-0 xl:last:col-span-1">
+      <dt className="text-[13px] text-text-dim">{label}</dt>
+      <dd className="tabular mt-1 font-display text-2xl font-semibold leading-tight tracking-tight text-text sm:text-[28px]">
+        {value}
+      </dd>
+      {hasDelta && (
+        <dd
+          className={cn(
+            "mt-0.5 text-xs font-medium",
+            rounded > 0 ? "text-success" : rounded < 0 ? "text-danger" : "text-text-dim",
+          )}
+        >
+          {rounded > 0 ? "+" : rounded < 0 ? "−" : ""}
+          {Math.abs(rounded)}%
+        </dd>
       )}
     </div>
+  );
+}
+
+function lastLine(c: ConversationLog): { who: string; text: string } | null {
+  const msgs = (c.messages as { role?: string; content?: string }[] | null) ?? [];
+  for (let i = msgs.length - 1; i >= 0; i--) {
+    const m = msgs[i];
+    if (m?.content && (m.role === "user" || m.role === "assistant")) {
+      return { who: m.role === "user" ? "Caller" : "Agent", text: m.content };
+    }
+  }
+  return null;
+}
+
+/**
+ * The "Live line" band — the dashboard's one heavy element. It shows the most
+ * recent calls as channel strips. Logs are written when a call ends, so a row
+ * only reads "Live" if the backend ever stores a call without an end time.
+ */
+function CallsBand({ calls }: { calls: ConversationLog[] }) {
+  const liveCount = calls.filter((c) => !c.ended_at).length;
+
+  return (
+    <section aria-labelledby="calls-band-h" className="rounded-lg bg-band px-5 pb-2 pt-4 text-band-text">
+      <div className="mb-2 flex items-center justify-between gap-4">
+        <h2 id="calls-band-h" className="flex items-center gap-2.5 font-sans text-sm font-medium">
+          <span
+            aria-hidden
+            className={cn(
+              "h-2 w-2 rounded-full",
+              liveCount > 0 ? "bg-band-live shadow-[0_0_0_4px_rgba(45,212,191,0.18)]" : "bg-band-muted",
+            )}
+          />
+          {liveCount > 0 ? `${liveCount} ${liveCount === 1 ? "call" : "calls"} live` : "Latest calls"}
+        </h2>
+        <Link
+          to="/conversations"
+          className="inline-flex items-center gap-1 rounded-chip text-[13px] text-band-muted transition-colors hover:text-band-text"
+        >
+          All conversations
+          <ArrowUpRight size={14} />
+        </Link>
+      </div>
+
+      {calls.length === 0 ? (
+        <div className="flex flex-col gap-3 border-t border-band-line py-5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-band-muted">
+            Calls appear here as soon as your agent answers one.
+          </p>
+          <Link
+            to="/voice-test"
+            className="inline-flex w-fit items-center gap-2 rounded-ctl bg-band-text px-3.5 py-2 text-sm font-medium text-band transition-opacity hover:opacity-90"
+          >
+            <Mic size={15} />
+            Make a test call
+          </Link>
+        </div>
+      ) : (
+        <ul>
+          {calls.map((c) => {
+            const live = !c.ended_at;
+            const line = lastLine(c);
+            const bars = Math.min(30, Math.max(10, Math.round((c.duration_seconds || 60) / 8)));
+            return (
+              <li
+                key={c.id}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-band-line py-3 text-[13px] md:grid-cols-[132px_120px_minmax(0,1fr)_80px_88px]"
+              >
+                <Waveform
+                  seed={c.session_id || c.id}
+                  bars={bars}
+                  height={24}
+                  live={live}
+                  barClassName={live ? "bg-band-live" : "bg-band-muted/70"}
+                  className="hidden md:inline-flex"
+                />
+                <span className={cn("font-medium", live ? "text-band-live" : "text-band-text")}>
+                  {live ? "Live" : OUTCOME_LABEL[c.outcome ?? ""] ?? "Call ended"}
+                </span>
+                <span className="col-span-3 row-start-2 truncate text-band-muted md:col-span-1 md:row-start-auto">
+                  {line ? (
+                    <>
+                      <span className="mr-1.5 text-band-muted/70">{line.who}</span>
+                      <span className="text-band-text/85">{line.text}</span>
+                    </>
+                  ) : (
+                    `${c.message_count} messages`
+                  )}
+                </span>
+                <span className="tabular text-right font-display text-[15px] font-medium">
+                  {c.order_value ? formatCurrency(c.order_value) : "—"}
+                </span>
+                <span className="tabular text-right text-band-muted">
+                  {live ? formatDuration(c.duration_seconds) : formatTimeAgo(c.started_at)}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

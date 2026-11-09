@@ -46,6 +46,15 @@
   --color-danger: #dc2626;
   --color-info: #2563eb;
 
+  /* Live band — the one dark surface in the console ("Live line"). It is the
+     page's single heavy element, so it gets its own small palette instead of
+     borrowing light-theme tokens that don't read on near-black. */
+  --color-band: #18181b;
+  --color-band-line: #2e2e33;
+  --color-band-text: #f4f4f5;
+  --color-band-muted: #a1a1aa;
+  --color-band-live: #2dd4bf;
+
   /* Chart series — fixed categorical order, stepped for a WHITE surface.
      teal → amber → indigo: mutually distinct in hue and distinct from the
      semantic greens/reds. Assign in order; never cycle, never recolour by

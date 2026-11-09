@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Console Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@500&family=Noto+Sans+Telugu:wght@500&family=Noto+Sans+Kannada:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fafafa; --bg-subtle: #f4f4f5; --card: #ffffff;
+    --border: #e4e4e7; --border-light: #d4d4d8; --border-strong: #a1a1aa;
+    --text: #18181b; --muted: #52525b; --dim: #71717a;
+    --accent: #0f766e; --accent-hover: #115e59; --accent-tint: #e6f2f1;
+    --success: #15803d; --warning: #b45309; --danger: #dc2626;
+    --chart-1: #0d9488; --chart-2: #d97706; --chart-3: #4f46e5;
+    --display: "Space Grotesk", Inter, system-ui, sans-serif;
+    --sans: Inter, system-ui, sans-serif;
+    --script: "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", Inter, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--sans); color: var(--text); background: #ececee; padding: 40px 24px 80px; -webkit-font-smoothing: antialiased; }
+  .intro { max-width: 1240px; margin: 0 auto 28px; }
+  .intro h1 { font-family: var(--display); font-size: 28px; letter-spacing: -0.02em; }
+  .intro p { color: var(--muted); margin-top: 6px; max-width: 70ch; line-height: 1.55; }
+  section.dir { max-width: 1240px; margin: 0 auto 56px; }
+  .dir-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+  .dir-head h2 { font-family: var(--display); font-size: 22px; letter-spacing: -0.02em; }
+  .dir-head span { color: var(--dim); font-size: 14px; }
+  .dir-note { color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 80ch; margin-bottom: 16px; }
+  .frame { background: var(--bg); border: 1px solid var(--border-light); border-radius: 16px; overflow: hidden; display: flex; min-height: 600px; }
+  .num { font-family: var(--display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .script { font-family: var(--script); }
+  .wave { display: flex; align-items: center; gap: 2px; height: 28px; }
+  .wave i { display: block; width: 3px; border-radius: 2px; background: var(--accent); }
+  .live .wave i { animation: eq 1.1s ease-in-out infinite; transform-origin: center; }
+  @keyframes eq { 0%,100% { transform: scaleY(.45) } 50% { transform: scaleY(1) } }
+  @media (prefers-reduced-motion: reduce) { .live .wave i { animation: none } }
+  .icon { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* A — Live line */
+  .a-rail { width: 64px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 0; }
+  .a-rail .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; margin-bottom: 14px; }
+  .a-rail a { width: 40px; height: 40px; border-radius: 9px; display: grid; place-items: center; color: var(--dim); }
+  .a-rail a.on { background: var(--accent-tint); color: var(--accent); }
+  .a-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .a-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; }
+  .a-top h3 { font-family: var(--display); font-size: 24px; letter-spacing: -0.02em; }
+  .a-top .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 9px; padding: 2px; background: var(--card); font-size: 13px; }
+  .seg b { font-weight: 500; padding: 5px 11px; border-radius: 7px; color: var(--muted); }
+  .seg b.on { background: var(--text); color: #fff; }
+  .a-live { margin: 0 28px; background: var(--text); color: #fafafa; border-radius: 14px; padding: 16px 18px 6px; }
+  .a-live-h { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #a1a1aa; margin-bottom: 8px; }
+  .a-live-h strong { color: #fafafa; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #2dd4bf; box-shadow: 0 0 0 4px rgba(45,212,191,.18); }
+  .a-call { display: grid; grid-template-columns: 120px 90px minmax(0,1fr) 90px 70px; align-items: center; gap: 16px; padding: 10px 0; border-top: 1px solid #27272a; font-size: 13px; }
+  .a-call .wave i { background: #2dd4bf; }
+  .a-call .lang { font-size: 13px; color: #e4e4e7; }
+  .a-call .said { color: #d4d4d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .a-call .said em { color: #71717a; font-style: normal; margin-right: 6px; }
+  .a-call .amt { text-align: right; font-size: 15px; }
+  .a-call .t { text-align: right; color: #a1a1aa; font-variant-numeric: tabular-nums; }
+  .a-strip { display: grid; grid-template-columns: repeat(5, 1fr); margin: 22px 28px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .a-strip div { padding: 16px 18px; border-left: 1px solid var(--border); }
+  .a-strip div:first-child { border-left: 0; padding-left: 0; }
+  .a-strip label { font-size: 13px; color: var(--dim); display: block; }
+  .a-strip .num { font-size: 30px; font-weight: 600; margin-top: 4px; display: block; }
+  .a-strip small { font-size: 12px; color: var(--success); }
+  .a-strip small.down { color: var(--danger); }
+  .a-lower { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 32px; padding: 22px 28px 28px; }
+  .a-lower h4 { font-family: var(--display); font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+  .a-list li { list-style: none; display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .a-list li span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .a-list { padding: 0; }
+
+  /* B — Ticket rail */
+  .b-side { width: 232px; background: var(--card); border-right: 1px solid var(--border); padding: 18px 14px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+  .b-brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 18px; font-family: var(--display); font-weight: 600; font-size: 16px; }
+  .b-brand i { width: 30px; height: 30px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; font-style: normal; }
+  .b-side a { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--muted); }
+  .b-side a.on { background: var(--bg-subtle); color: var(--text); font-weight: 500; }
+  .b-side a .count { margin-left: auto; font-size: 12px; background: var(--accent); color: #fff; border-radius: 999px; padding: 1px 7px; }
+  .b-side .grp { font-size: 12px; color: var(--dim); padding: 16px 10px 6px; }
+  .b-main { flex: 1; min-width: 0; padding: 24px 28px; }
+  .b-main h3 { font-family: var(--display); font-size: 24px; letter-spacing: -0.02em; }
+  .b-main .sub { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  .b-kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin: 20px 0; }
+  .b-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .b-kpi.hero { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .b-kpi label { font-size: 13px; color: var(--dim); }
+  .b-kpi.hero label { color: #99d5cf; }
+  .b-kpi .num { display: block; font-size: 30px; font-weight: 600; margin-top: 6px; }
+  .b-kpi.hero .num { font-size: 40px; }
+  .b-kpi small { font-size: 12px; color: var(--muted); }
+  .b-kpi.hero small { color: #ccebe8; }
+  .b-chart { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+  .b-chart h4 { font-size: 14px; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .b-chart h4 span { font-weight: 400; color: var(--dim); font-size: 13px; }
+  .b-rail { width: 320px; background: var(--bg-subtle); border-left: 1px solid var(--border); padding: 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .b-rail-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 600; padding: 0 4px; }
+  .b-rail-h span { font-weight: 400; color: var(--dim); font-size: 13px; }
+  .ticket { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 13px; position: relative; }
+  .ticket.new { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+  .ticket .row1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .ticket .id { font-weight: 600; }
+  .chip { font-size: 12px; border-radius: 6px; padding: 2px 7px; font-weight: 500; }
+  .chip.paid { background: #e8f5ec; color: var(--success); }
+  .chip.wait { background: #fdf3e6; color: var(--warning); }
+  .chip.lang { background: var(--bg-subtle); color: var(--muted); }
+  .ticket ul { padding: 0; list-style: none; color: var(--muted); line-height: 1.7; }
+  .ticket .tear { border-top: 1.5px dashed var(--border-light); margin: 9px -14px; position: relative; }
+  .ticket .tear::before, .ticket .tear::after { content: ""; position: absolute; top: -7px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-subtle); border: 1px solid var(--border); }
+  .ticket .tear::before { left: -7px; clip-path: inset(0 0 0 50%); }
+  .ticket .tear::after { right: -7px; clip-path: inset(0 50% 0 0); }
+  .ticket .tot { display: flex; justify-content: space-between; align-items: baseline; }
+  .ticket .tot .num { font-size: 18px; font-weight: 600; }
+
+  /* C — Quiet ledger */
+  .c-side { width: 220px; background: var(--bg); border-right: 1px solid var(--border); padding: 16px 12px; font-size: 13.5px; display: flex; flex-direction: column; gap: 1px; }
+  .c-ws { display: flex; align-items: center; gap: 9px; padding: 6px 8px 14px; font-weight: 600; }
+  .c-ws i { width: 24px; height: 24px; border-radius: 6px; background: var(--text); color: #fff; font-style: normal; font-size: 12px; display: grid; place-items: center; }
+  .c-ws small { margin-left: auto; color: var(--dim); font-weight: 400; }
+  .c-k { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 6px 9px; color: var(--dim); margin-bottom: 12px; }
+  .c-k kbd { margin-left: auto; font-family: var(--sans); font-size: 11px; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+  .c-side a { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 7px; color: var(--muted); }
+  .c-side a.on { background: #ececee; color: var(--text); font-weight: 500; }
+  .c-main { flex: 1; min-width: 0; background: var(--card); }
+  .c-bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; border-bottom: 1px solid var(--border); }
+  .c-bar h3 { font-family: var(--display); font-size: 18px; letter-spacing: -0.01em; }
+  .c-filters { display: flex; gap: 6px; font-size: 13px; }
+  .c-filters b { font-weight: 500; border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; color: var(--muted); }
+  .c-filters b.on { border-color: var(--text); color: var(--text); }
+  .c-sum { display: flex; gap: 36px; padding: 16px 24px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--dim); }
+  .c-sum .num { color: var(--text); font-size: 20px; font-weight: 600; display: block; }
+  table.c-t { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .c-t th { text-align: left; font-weight: 500; color: var(--dim); font-size: 12.5px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .c-t td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .c-t th:first-child, .c-t td:first-child { padding-left: 24px; }
+  .c-t tr.sel td { background: #f7faf9; }
+  .c-t tr.sel td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  .c-t .wave { height: 22px; gap: 1.5px; }
+  .c-t .wave i { width: 2px; }
+  .c-t .wave.ok i { background: var(--chart-1); }
+  .c-t .wave.drop i { background: var(--border-strong); }
+  .c-t .wave.warn i { background: var(--chart-2); }
+  .c-t .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .out { display: inline-flex; align-items: center; gap: 6px; }
+  .out::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .out.ok { color: var(--success); } .out.drop { color: var(--dim); } .out.warn { color: var(--warning); }
+
+  .pick { margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; font-size: 14px; color: var(--muted); line-height: 1.5; }
+  .pick b { color: var(--text); font-weight: 600; display: block; margin-bottom: 2px; }
+  @media (max-width: 1100px) { .frame { overflow-x: auto; } .frame > * { flex-shrink: 0; } .a-main, .b-main, .c-main { min-width: 760px; } .pick { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Voice Agent console: three directions</h1>
+  <p>Same content (Spice Garden's dashboard, today) and the same base tokens from <code>src/index.css</code>: zinc neutrals, teal-700 accent, Space Grotesk and Inter. Each direction changes what the home screen is about, and spends its boldness in one place.</p>
+</div>
+
+<!-- A -->
+<section class="dir">
+  <div class="dir-head"><h2>A. Live line</h2><span>Call-first. The signal metaphor becomes the layout.</span></div>
+  <p class="dir-note">The home screen opens on what the agent is doing right now: each live call is a channel strip with its waveform, language in its own script, what was just said and the running order total. Metrics drop out of cards into one typeset strip divided by hairlines. One dark band is the only heavy element on the page; everything else is a white sheet with rules, not boxes.</p>
+  <div class="frame">
+    <nav class="a-rail" aria-label="Main">
+      <div class="logo"><svg class="icon" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></div>
+      <a class="on" title="Dashboard"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></a>
+      <a title="Conversations"><svg class="icon" viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></a>
+      <a title="Orders"><svg class="icon" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></a>
+      <a title="Voice test"><svg class="icon" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></a>
+      <a title="Settings"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+    </nav>
+    <div class="a-main">
+      <div class="a-top">
+        <div><h3>Spice Garden</h3><div class="sub">Agent answering since 11:00 today</div></div>
+        <div class="seg"><b class="on">Today</b><b>7 days</b><b>30 days</b></div>
+      </div>
+      <div class="a-live live">
+        <div class="a-live-h"><strong><span class="dot"></span>3 calls live</strong><span>Open voice test</span></div>
+        <div class="a-call"><div class="wave" data-n="26"></div><span class="lang script">தமிழ்</span><span class="said"><em>Caller</em>ரெண்டு பட்டர் நான், ஒரு பனீர் டிக்கா</span><span class="amt num">₹340</span><span class="t">01:12</span></div>
+        <div class="a-call"><div class="wave" data-n="26"></div><span class="lang script">తెలుగు</span><span class="said"><em>Agent</em>Your total is ₹520. Paying by UPI?</span><span class="amt num">₹520</span><span class="t">02:48</span></div>
+        <div class="a-call"><div class="wave" data-n="26"></div><span class="lang">English</span><span class="said"><em>Caller</em>Is the biryani available without onion?</span><span class="amt num">—</span><span class="t">00:21</span></div>
+      </div>
+      <div class="a-strip">
+        <div><label>Calls</label><span class="num">142</span><small>+12% vs last Sat</small></div>
+        <div><label>Orders placed</label><span class="num">96</span><small>+8%</small></div>
+        <div><label>Revenue</label><span class="num">₹48,320</span><small>+15%</small></div>
+        <div><label>Call to order</label><span class="num">68%</span><small class="down">−2 pts</small></div>
+        <div><label>Pickup time</label><span class="num">0.8s</span><small>steady</small></div>
+      </div>
+      <div class="a-lower">
+        <div><h4>Calls and orders by hour</h4><svg viewBox="0 0 560 170" width="100%" height="170" id="a-chart" aria-label="Calls and orders by hour"></svg></div>
+        <div><h4>Most ordered today</h4>
+          <ul class="a-list"><li><span>Butter naan</span><span>58</span></li><li><span>Paneer tikka masala</span><span>41</span></li><li><span>Chicken biryani</span><span>37</span></li><li><span>Masala dosa</span><span>29</span></li><li><span>Filter coffee</span><span>24</span></li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- B -->
+<section class="dir">
+  <div class="dir-head"><h2>B. Ticket rail</h2><span>Order-first. Speaks the kitchen's language.</span></div>
+  <p class="dir-note">Orders are what a restaurant owner cares about, so they get a permanent rail on the right, styled as tickets with a tear line between items and total. Unpaid orders use the existing amber, so attention is one glance away. The main column keeps a familiar card layout, with revenue promoted to the one solid-teal card.</p>
+  <div class="frame">
+    <nav class="b-side" aria-label="Main">
+      <div class="b-brand"><i><svg class="icon" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></i>Spice Garden</div>
+      <a class="on">Dashboard</a><a>Orders <span class="count">4</span></a><a>Conversations</a>
+      <div class="grp">Your agent</div><a>Voice and languages</a><a>Menu and tools</a><a>Test a call</a>
+      <div class="grp">Account</div><a>Website widget</a><a>Settings</a>
+    </nav>
+    <div class="b-main">
+      <h3>Good afternoon</h3><div class="sub">Here's how today is going.</div>
+      <div class="b-kpis">
+        <div class="b-kpi hero"><label>Revenue today</label><span class="num">₹48,320</span><small>96 orders, up 15% on last Saturday</small></div>
+        <div class="b-kpi"><label>Calls answered</label><span class="num">142</span><small>0.8s average pickup</small></div>
+        <div class="b-kpi"><label>Call to order</label><span class="num">68%</span><small>2 pts lower than usual</small></div>
+      </div>
+      <div class="b-chart"><h4>Revenue by hour <span>Today vs last Saturday</span></h4><svg viewBox="0 0 640 220" width="100%" height="220" id="b-chart" aria-label="Revenue by hour"></svg></div>
+    </div>
+    <aside class="b-rail">
+      <div class="b-rail-h">Incoming orders <span>Live</span></div>
+      <div class="ticket new"><div class="row1"><span class="id">#1042<span style="color:var(--dim);font-weight:400"> 2 min ago</span></span><span class="chip wait">Awaiting UPI</span></div>
+        <ul><li>2 × Butter naan</li><li>1 × Paneer tikka masala</li></ul><div class="tear"></div>
+        <div class="tot"><span class="chip lang script">தமிழ்</span><span class="num">₹340</span></div></div>
+      <div class="ticket"><div class="row1"><span class="id">#1041<span style="color:var(--dim);font-weight:400"> 6 min ago</span></span><span class="chip paid">Paid</span></div>
+        <ul><li>1 × Chicken biryani</li><li>2 × Filter coffee</li></ul><div class="tear"></div>
+        <div class="tot"><span class="chip lang script">తెలుగు</span><span class="num">₹520</span></div></div>
+      <div class="ticket"><div class="row1"><span class="id">#1040<span style="color:var(--dim);font-weight:400"> 11 min ago</span></span><span class="chip paid">Paid</span></div>
+        <ul><li>3 × Masala dosa</li></ul><div class="tear"></div>
+        <div class="tot"><span class="chip lang">English</span><span class="num">₹270</span></div></div>
+    </aside>
+  </div>
+</section>
+
+<!-- C -->
+<section class="dir">
+  <div class="dir-head"><h2>C. Quiet ledger</h2><span>Table-first and keyboard-first, for power users and super admins.</span></div>
+  <p class="dir-note">The densest option. Almost no colour: accent appears only on selection. Every page is a filterable ledger with a command bar (Ctrl K), and the one signature element is that each call row carries its own waveform, length scaled to duration and coloured by outcome, so you can scan a day of calls by shape.</p>
+  <div class="frame">
+    <nav class="c-side" aria-label="Main">
+      <div class="c-ws"><i>SG</i>Spice Garden<small>▾</small></div>
+      <div class="c-k">Search or jump to…<kbd>Ctrl K</kbd></div>
+      <a>Overview</a><a class="on">Conversations</a><a>Orders</a><a>Tenants</a><a>Voice test</a><a>Widget</a><a>Settings</a>
+    </nav>
+    <div class="c-main">
+      <div class="c-bar"><h3>Conversations</h3><div class="c-filters"><b class="on">Today</b><b>All languages</b><b>All outcomes</b><b>Export</b></div></div>
+      <div class="c-sum"><div><span class="num">142</span>calls</div><div><span class="num">96</span>became orders</div><div><span class="num">3m 04s</span>average length</div><div><span class="num">7</span>dropped</div></div>
+      <table class="c-t">
+        <thead><tr><th>Caller</th><th>Call</th><th>Language</th><th>Outcome</th><th class="r">Order</th><th class="r">Started</th></tr></thead>
+        <tbody>
+          <tr class="sel"><td>+91 98410 •• 213</td><td><div class="wave ok" data-n="46"></div></td><td class="script">தமிழ்</td><td><span class="out ok">Order placed</span></td><td class="r num">₹340</td><td class="r">14:02</td></tr>
+          <tr><td>+91 90030 •• 877</td><td><div class="wave ok" data-n="62"></div></td><td class="script">తెలుగు</td><td><span class="out ok">Order placed</span></td><td class="r num">₹520</td><td class="r">13:58</td></tr>
+          <tr><td>+91 99620 •• 045</td><td><div class="wave drop" data-n="12"></div></td><td>English</td><td><span class="out drop">Caller hung up</span></td><td class="r">—</td><td class="r">13:51</td></tr>
+          <tr><td>+91 81220 •• 390</td><td><div class="wave warn" data-n="38"></div></td><td>English</td><td><span class="out warn">Payment pending</span></td><td class="r num">₹270</td><td class="r">13:47</td></tr>
+          <tr><td>+91 94440 •• 618</td><td><div class="wave ok" data-n="54"></div></td><td class="script">தமிழ்</td><td><span class="out ok">Order placed</span></td><td class="r num">₹610</td><td class="r">13:40</td></tr>
+          <tr><td>+91 70100 •• 552</td><td><div class="wave ok" data-n="30"></div></td><td class="script">ಕನ್ನಡ</td><td><span class="out ok">Question answered</span></td><td class="r">—</td><td class="r">13:33</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="dir">
+  <div class="dir-head"><h2>Across all three</h2></div>
+  <div class="pick">
+    <div><b>Remove the decoration</b>The grid background and teal wash behind the header go. Depth comes from the sheet, rules and one emphasised element.</div>
+    <div><b>Script-native languages</b>Language always shows in its own script (தமிழ், తెలుగు), never as a code. It's the product's real differentiator.</div>
+    <div><b>Shared parts</b>Dialog, Tabs, Toast and Confirm components replace the hand-rolled modals and browser confirm() popups.</div>
+  </div>
+</section>
+
+<script>
+  function seeded(s) { return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
+  document.querySelectorAll('.wave').forEach((w, k) => {
+    const r = seeded(k + 7), n = +w.dataset.n || 24, h = w.clientHeight || 28;
+    for (let i = 0; i < n; i++) {
+      const b = document.createElement('i');
+      const env = Math.sin(Math.PI * (i + 1) / (n + 1));
+      b.style.height = Math.max(3, Math.round(h * (0.25 + 0.75 * env * r()))) + 'px';
+      b.style.animationDelay = (-r() * 1.1).toFixed(2) + 's';
+      w.appendChild(b);
+    }
+  });
+  const ns = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, parent) { const e = document.createElementNS(ns, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); parent.appendChild(e); return e; }
+  (function () {
+    const s = document.getElementById('a-chart'); if (!s) return;
+    const calls = [4, 9, 16, 21, 14, 8, 6, 9, 18, 24, 13], orders = [2, 6, 11, 15, 9, 5, 4, 6, 13, 17, 8];
+    const W = 560, H = 150, bw = W / calls.length;
+    [0, 0.5, 1].forEach(t => el('line', { x1: 0, x2: W, y1: 10 + H * t, y2: 10 + H * t, stroke: '#e4e4e7' }, s));
+    calls.forEach((c, i) => {
+      const x = i * bw + bw * 0.22, w = bw * 0.26, ch = c / 26 * H, oh = orders[i] / 26 * H;
+      el('rect', { x, y: 10 + H - ch, width: w, height: ch, rx: 2, fill: '#d4d4d8' }, s);
+      el('rect', { x: x + w + 3, y: 10 + H - oh, width: w, height: oh, rx: 2, fill: '#0d9488' }, s);
+      if (i % 2 === 0) { const t = el('text', { x: x + w, y: 168, 'text-anchor': 'middle', 'font-size': 11, fill: '#71717a' }, s); t.textContent = (11 + i) + ':00'; }
+    });
+  })();
+  (function () {
+    const s = document.getElementById('b-chart'); if (!s) return;
+    const today = [800, 2400, 5200, 7600, 5100, 2600, 1900, 2800, 6400, 8900, 4600], last = [600, 2000, 4300, 6500, 4800, 2900, 1700, 2500, 5600, 7400, 4100];
+    const W = 640, H = 180, step = W / (today.length - 1), max = 10000;
+    [0, 0.5, 1].forEach(t => el('line', { x1: 0, x2: W, y1: 10 + H * t, y2: 10 + H * t, stroke: '#e4e4e7' }, s));
+    const pts = a => a.map((v, i) => [i * step, 10 + H - v / max * H]);
+    const d = a => pts(a).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    el('path', { d: d(today) + ` L ${W} ${10 + H} L 0 ${10 + H} Z`, fill: 'rgba(13,148,136,0.08)' }, s);
+    el('path', { d: d(last), fill: 'none', stroke: '#a1a1aa', 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, s);
+    el('path', { d: d(today), fill: 'none', stroke: '#0d9488', 'stroke-width': 2.25 }, s);
+    today.forEach((v, i) => { if (i % 2 === 0) { const t = el('text', { x: Math.min(W - 16, Math.max(16, i * step)), y: 216, 'text-anchor': 'middle', 'font-size': 11, fill: '#71717a' }, s); t.textContent = (11 + i) + ':00'; } });
+  })();
+</script>
+</body>
+</html>

@@ -51,18 +51,11 @@ export default function DashboardLayout() {
 
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <div className="relative flex flex-1 flex-col overflow-hidden">
-        {/* Ambient wash — keeps large empty regions from reading as a dead void */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-gradient-to-b from-accent/[0.06] to-transparent"
-        />
-        <div aria-hidden className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[420px] opacity-40" />
-
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onMenuClick={() => setSidebarOpen(true)} />
 
         <main className="relative flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+          <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
             {/* Stays until answered, so dismissing is never a dead end. */}
             {tenancy.needsChoice && !tenancy.shouldPrompt && (
               <TenancyBanner onOpen={tenancy.reopen} className="mb-6" />

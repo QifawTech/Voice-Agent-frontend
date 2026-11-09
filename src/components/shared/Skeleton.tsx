@@ -12,34 +12,38 @@ export function Skeleton({ className }: { className?: string }) {
 export function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="sheen rounded-card border border-border bg-bg-card p-5">
-            <div className="flex items-center justify-between">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="h-9 w-9 rounded-lg" />
-            </div>
-            <Skeleton className="mt-4 h-8 w-28" />
-            <Skeleton className="mt-3 h-3 w-20" />
+      {/* Calls band */}
+      <div className="rounded-lg bg-band px-5 py-4">
+        <div className="h-3 w-24 animate-shimmer rounded-md bg-band-line" />
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="mt-4 flex items-center gap-4 border-t border-band-line pt-4">
+            <div className="h-5 w-24 animate-shimmer rounded-md bg-band-line" />
+            <div className="h-3 flex-1 animate-shimmer rounded-md bg-band-line" />
+            <div className="h-3 w-12 animate-shimmer rounded-md bg-band-line" />
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        <div className="sheen rounded-card border border-border bg-bg-card p-5 xl:col-span-2">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="mt-5 h-[260px] w-full rounded-lg" />
-        </div>
-        <div className="sheen rounded-card border border-border bg-bg-card p-5">
-          <Skeleton className="h-4 w-28" />
-          <div className="mt-5 space-y-4">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-3 w-full" />
-                <Skeleton className="h-1.5 w-2/3 rounded-full" />
-              </div>
-            ))}
+      {/* Metric strip */}
+      <div className="grid grid-cols-2 gap-px border-y border-border bg-border sm:grid-cols-3 xl:grid-cols-5">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="bg-bg px-4 py-4 last:col-span-2 xl:first:pl-0 xl:last:col-span-1">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="mt-3 h-7 w-24" />
           </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div>
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="mt-4 h-[240px] w-full rounded-lg" />
+        </div>
+        <div className="space-y-3">
+          <Skeleton className="h-4 w-32" />
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-5 w-full" />
+          ))}
         </div>
       </div>
     </div>

@@ -11,7 +11,15 @@ import Pagination from "@/components/shared/Pagination";
 import { Card } from "@/components/shared/Card";
 import { Skeleton } from "@/components/shared/Skeleton";
 import { Table, TableWrap, Th, Td, Tr, TableEmpty } from "@/components/shared/Table";
+import SegmentedControl from "@/components/shared/SegmentedControl";
+import OrderTicket from "@/components/shared/OrderTicket";
 import { formatDate, formatCurrency } from "@/lib/utils";
+
+type View = "tickets" | "table";
+const VIEWS: { value: View; label: string }[] = [
+  { value: "tickets", label: "Tickets" },
+  { value: "table", label: "Table" },
+];
 
 const EVENT_TYPES = [
   { value: "", label: "All events" },
@@ -29,7 +37,23 @@ export default function OrdersPage() {
   const [eventType, setEventType] = useState("");
   const [tenants, setTenants] = useState<Tenant[]>([]);
   const [selectedTenantId, setSelectedTenantId] = useState("");
+  const [view, setView] = useState<View>(() => {
+    try {
+      return localStorage.getItem("orders-view") === "table" ? "table" : "tickets";
+    } catch {
+      return "tickets";
+    }
+  });
   const limit = 20;
+
+  function changeView(v: View) {
+    setView(v);
+    try {
+      localStorage.setItem("orders-view", v);
+    } catch {
+      /* storage blocked: the choice just won't persist */
+    }
+  }
 
   const isSuperAdmin = user?.role === "super_admin";
 
@@ -103,10 +127,47 @@ export default function OrdersPage() {
                 </option>
               ))}
             </select>
+            <SegmentedControl aria-label="Layout" value={view} onChange={changeView} options={VIEWS} />
           </>
         }
       />
 
+      {view === "tickets" && (
+        <div>
+          {loading ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <Skeleton key={i} className="h-[168px] rounded-[10px]" />
+              ))}
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="flex flex-col items-center rounded-card border border-dashed border-border-light px-6 py-14 text-center">
+              <Inbox size={20} className="text-text-dim" />
+              <p className="mt-3 text-sm font-medium text-text">
+                {eventType ? "No orders match this filter" : "No orders yet"}
+              </p>
+              <p className="mt-1 text-sm text-text-muted">
+                {eventType
+                  ? "Switch the filter to “All events” to see everything."
+                  : "Orders appear here as tickets once the agent completes a checkout."}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+              {orders.map((o, i) => (
+                <OrderTicket key={o.id} order={o} isNew={page === 1 && i === 0 && !eventType} />
+              ))}
+            </div>
+          )}
+          {totalPages > 1 && (
+            <div className="mt-4 overflow-hidden rounded-card border border-border bg-bg-card">
+              <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {view === "table" && (
       <Card className="overflow-hidden">
         <TableWrap>
           <Table>
@@ -187,6 +248,7 @@ export default function OrdersPage() {
 
         <Pagination page={page} totalPages={totalPages} total={total} onChange={setPage} />
       </Card>
+      )}
     </div>
   );
 }

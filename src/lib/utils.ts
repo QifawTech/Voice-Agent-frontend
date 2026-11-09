@@ -30,6 +30,16 @@ export function formatDate(date: string | Date): string {
   }).format(new Date(date));
 }
 
+/** "just now", "4 min ago", "3 h ago", then a short date. */
+export function formatTimeAgo(date: string | Date): string {
+  const then = new Date(date).getTime();
+  const diff = Math.max(0, Date.now() - then) / 1000;
+  if (diff < 45) return "just now";
+  if (diff < 3600) return `${Math.round(diff / 60)} min ago`;
+  if (diff < 86400) return `${Math.round(diff / 3600)} h ago`;
+  return formatShortDate(date);
+}
+
 export function formatShortDate(date: string | Date): string {
   return new Intl.DateTimeFormat("en-IN", {
     day: "2-digit",
