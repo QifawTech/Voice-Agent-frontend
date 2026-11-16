@@ -163,7 +163,7 @@ export default function VoiceTestPage() {
   const connect = useCallback(async () => {
     const account = accounts.find((t) => t.id === selectedAccount);
     if (!account) {
-      setError("Select a account first.");
+      setError("Select an account first.");
       return;
     }
 

@@ -12,7 +12,7 @@ import type {
 // ---------------------------------------------------------------------------
 // Tools
 //
-// The function tools a account's voice agent can call. Unlike sub-tenants,
+// The function tools an account's voice agent can call. Unlike sub-tenants,
 // these are ours to create and delete: the account authors them here, and the
 // agent picks up a change on its next call.
 // ---------------------------------------------------------------------------

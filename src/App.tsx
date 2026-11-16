@@ -12,6 +12,10 @@ import OrdersPage from "@/pages/OrdersPage";
 import VoiceTestPage from "@/pages/VoiceTestPage";
 import WidgetPreviewPage from "@/pages/WidgetPreviewPage";
 import SettingsPage from "@/pages/SettingsPage";
+import AgentPickerPage from "@/pages/AgentPickerPage";
+import RemindersAgendaPage from "@/pages/RemindersAgendaPage";
+import ReminderFormPage from "@/pages/ReminderFormPage";
+import PeoplePage from "@/pages/PeoplePage";
 
 export default function App() {
   return (
@@ -34,6 +38,21 @@ export default function App() {
           <Route path="/widget" element={<WidgetPreviewPage />} />
           <Route path="/integration-guide" element={<IntegrationGuidePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/agents/new" element={<AgentPickerPage />} />
+        </Route>
+
+        {/*
+          Agent-scoped pages. The slug in the path is what decides which agent
+          the sidebar draws, so the layout is mounted again here with :slug in
+          scope — a bookmarked /a/my-reminders/reminders has to open the right
+          agent on a cold load, before any click has happened.
+        */}
+        <Route path="/a/:slug" element={<DashboardLayout />}>
+          <Route path="dashboard" element={<DashboardPage />} />
+          <Route path="reminders" element={<RemindersAgendaPage />} />
+          <Route path="reminders/new" element={<ReminderFormPage />} />
+          <Route path="reminders/:reminderId" element={<ReminderFormPage />} />
+          <Route path="people" element={<PeoplePage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -35,7 +35,7 @@ export default function AccountsPage() {
 
   // One admin, one account. A multi-tenant product's businesses are
   // sub-tenants, synced from the customer's own API on the account detail page —
-  // never created here. So once a account exists this page is read-only. The
+  // never created here. So once an account exists this page is read-only. The
   // backend refuses a second account with 409 regardless; this just keeps the UI
   // from offering something that cannot succeed.
   //
@@ -65,7 +65,7 @@ export default function AccountsPage() {
     setCreating(true);
     setError("");
     try {
-      // If they answered the single/multi prompt before having a account, that
+      // If they answered the single/multi prompt before having an account, that
       // answer was parked locally — apply it to the account they just made.
       const pending = takePendingTenancy();
       await createAccount(pending ? { ...form, tenancy_type: pending } : form);
@@ -110,7 +110,7 @@ export default function AccountsPage() {
       {showCreate && canCreate && (
         <Card>
           <CardHeader
-            title="Create a account"
+            title="Create your account"
             subtitle="This is your account. The slug becomes its public identifier."
             action={
               <button
@@ -199,7 +199,7 @@ export default function AccountsPage() {
         <EmptyState
           icon={<Building2 size={24} />}
           title="No account yet"
-          description="A account is your account — the product everything else hangs off. Create it to connect your API and configure the voice agent. If your product serves multiple businesses, you'll sync those as sub-tenants afterwards."
+          description="Your account is what everything else hangs off. Create it to connect your API and configure the voice agent. If your product serves multiple businesses, you'll sync those as sub-tenants afterwards."
           action={
             canCreate && (
               <Button variant="primary" icon={<Plus size={15} />} onClick={() => setShowCreate(true)}>

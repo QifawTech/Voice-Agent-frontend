@@ -11,7 +11,7 @@ const DISMISSED_KEY = "tenancy_prompt_dismissed";
  * The choice lives on the account (accounts.tenancy_type, NULL = unanswered).
  * A brand-new user has no account yet, so their answer is parked in
  * localStorage and applied to the first account they create — that way we can
- * ask the question early without forcing them to create a account first.
+ * ask the question early without forcing them to create an account first.
  */
 export function useTenancy() {
   const [account, setAccount] = useState<Account | null>(null);

@@ -191,7 +191,7 @@ export default function DashboardPage() {
         <EmptyState
           icon={<Building2 size={24} />}
           title="Create your first account"
-          description="Analytics appear once a account exists and its voice agent starts taking calls."
+          description="Analytics appear once an account exists and its voice agent starts taking calls."
           action={
             <Button variant="primary" icon={<Building2 size={15} />} onClick={() => navigate("/accounts")}>
               Create account

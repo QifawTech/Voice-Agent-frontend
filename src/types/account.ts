@@ -52,7 +52,7 @@ export interface AccountListResponse {
 }
 
 /**
- * How a account's opening greeting is produced.
+ * How an account's opening greeting is produced.
  * - "api"     → fetched live from the account's own API (e.g. menu size, best
  *               sellers) via the get_greeting tool.
  * - "default" → a static welcome the account typed, using their name.
@@ -66,7 +66,7 @@ export interface GreetingSetup {
 }
 
 /**
- * Read a completed greeting setup out of a account's voice_config, or null when
+ * Read a completed greeting setup out of an account's voice_config, or null when
  * the account has not finished setup yet (which is when the popup must appear).
  */
 export function readGreetingSetup(

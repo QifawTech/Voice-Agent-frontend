@@ -1,8 +1,10 @@
 import { NavLink } from "react-router-dom";
 import { LogOut, X, AudioLines } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
+import { useAgentStore } from "@/stores/agentStore";
 import { cn, initials } from "@/lib/utils";
-import { NAV_SECTIONS } from "./nav";
+import { navFor } from "./nav";
+import AgentSwitcher from "./AgentSwitcher";
 
 interface Props {
   open: boolean;
@@ -17,6 +19,13 @@ interface Props {
 export default function Sidebar({ open, onClose }: Props) {
   const logout = useAuthStore((s) => s.logout);
   const user = useAuthStore((s) => s.user);
+  const agents = useAgentStore((s) => s.agents);
+  const currentSlug = useAgentStore((s) => s.currentSlug);
+
+  // The sidebar below the switcher belongs to the agent you are inside: in a
+  // restaurant you get Orders, in a reminders agent you get the agenda.
+  const currentAgent = agents.find((a) => a.slug === currentSlug) ?? null;
+  const sections = navFor(currentAgent?.type ?? null, currentAgent?.slug ?? null);
 
   return (
     <aside
@@ -46,9 +55,12 @@ export default function Sidebar({ open, onClose }: Props) {
         </button>
       </div>
 
+      {/* Which agent you are in. Absent until the account has one. */}
+      <AgentSwitcher />
+
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 pb-2 pt-1">
-        {NAV_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.label} className="mb-5">
             <p className="px-3 pb-1.5 text-xs font-medium text-text-dim">{section.label}</p>
             <div className="space-y-0.5">

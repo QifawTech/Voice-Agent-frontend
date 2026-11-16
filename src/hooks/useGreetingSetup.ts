@@ -7,7 +7,7 @@ import type { Account, GreetingMode } from "@/types/account";
  * Resolves "has this account set up how their opening greeting is produced?"
  *
  * The choice lives on the account (voice_config.greeting_setup). Unlike tenancy,
- * a logged-in user always has a account here, so there is no localStorage
+ * a logged-in user always has an account here, so there is no localStorage
  * parking — we read the account, and write straight back to it.
  *
  * Setup is REQUIRED: every account must pick a mode before the agent should
@@ -58,7 +58,7 @@ export function useGreetingSetup() {
     isConfigured,
     mode: setup?.mode ?? null,
     currentWelcome: readDefaultGreeting(account?.voice_config),
-    /** True once we know a account exists and has not finished greeting setup. */
+    /** True once we know an account exists and has not finished greeting setup. */
     shouldPrompt: !loading && !!account && !isConfigured,
     save,
     reload,

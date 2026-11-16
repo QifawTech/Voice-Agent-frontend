@@ -1,6 +1,7 @@
-import { Outlet, Navigate, useLocation } from "react-router-dom";
+import { Outlet, Navigate, useLocation, useParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/stores/authStore";
+import { useAgentStore } from "@/stores/agentStore";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
@@ -14,6 +15,10 @@ export default function DashboardLayout() {
   const { token, user, userLoading, loadUser } = useAuthStore();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { pathname } = useLocation();
+  const { slug } = useParams<{ slug?: string }>();
+  const loadAgents = useAgentStore((s) => s.load);
+  const agentsLoaded = useAgentStore((s) => s.loaded);
+  const selectBySlug = useAgentStore((s) => s.selectBySlug);
   // Asked once across the whole app, not per page, and never blocking.
   const tenancy = useTenancy();
   // Greeting setup is required. Gate it behind the tenancy question so the two
@@ -30,6 +35,16 @@ export default function DashboardLayout() {
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (token && !agentsLoaded) void loadAgents();
+  }, [token, agentsLoaded, loadAgents]);
+
+  // The URL is what decides which agent you are in, not a click — a bookmarked
+  // /a/my-reminders/reminders has to open the right sidebar on a cold load.
+  useEffect(() => {
+    selectBySlug(slug ?? null);
+  }, [slug, selectBySlug]);
 
   if (!token) {
     return <Navigate to="/login" replace />;
