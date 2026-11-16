@@ -64,9 +64,28 @@ export default function AgentSwitcher({ needsAttention }: Props) {
     };
   }, [open]);
 
-  // An account with no agents has nothing to switch between; the switchboard
-  // is what belongs on screen instead.
-  if (agents.length === 0) return null;
+  // With no agents yet there is nothing to switch between — but this is also
+  // the only place in the sidebar that leads to the switchboard, so hiding it
+  // leaves a new account with no way to create their first agent at all. It
+  // becomes a plain "Add an agent" button instead.
+  if (agents.length === 0) {
+    return (
+      <div className="px-3 pb-3">
+        <button
+          type="button"
+          onClick={() => navigate("/agents/new")}
+          className={cn(
+            "flex w-full items-center gap-2 rounded-ctl border border-dashed border-border px-3 py-2",
+            "text-left text-sm font-medium text-text-muted transition-colors",
+            "hover:border-accent hover:bg-bg-hover hover:text-text",
+          )}
+        >
+          <Plus size={15} className="shrink-0" strokeWidth={2} />
+          Add an agent
+        </button>
+      </div>
+    );
+  }
 
   const elsewhereNeedsAttention = others.some((a) => needsAttention?.has(a.id));
 

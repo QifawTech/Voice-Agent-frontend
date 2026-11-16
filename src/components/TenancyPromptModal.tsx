@@ -51,15 +51,15 @@ export default function TenancyPromptModal({
     {
       key: "single" as TenancyType,
       icon: Store,
-      title: "Single Account",
+      title: "One business",
       body: "One product or application. The voice agent serves your own customers directly.",
       example: "A single restaurant's website",
     },
     {
       key: "multi" as TenancyType,
       icon: Layers,
-      title: "Multi Account",
-      body: "Your product serves many accounts, each with their own customers and data. The agent works independently for each.",
+      title: "Many businesses",
+      body: "Your product serves many businesses, each with their own customers and data. The agent works independently for each.",
       example: "A platform hosting many restaurants",
     },
   ];

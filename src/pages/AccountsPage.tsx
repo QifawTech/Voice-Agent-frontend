@@ -255,7 +255,7 @@ export default function AccountsPage() {
 
           {!isSuperAdmin && (
             <p className="px-1 text-xs leading-relaxed text-text-dim">
-              One account has one account. If your product serves multiple
+              One login has one account. If your product serves multiple
               businesses, open the account above and sync them as sub-tenants
               from your own API — they aren't created here.
             </p>

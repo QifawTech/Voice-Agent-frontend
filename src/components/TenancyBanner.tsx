@@ -19,8 +19,8 @@ export default function TenancyBanner({
     >
       <Layers className="text-accent shrink-0" size={17} />
       <p className="text-sm text-text-muted flex-1 min-w-[200px]">
-        Tell us whether your product is single or multi account so the voice agent can be
-        configured correctly.
+        Tell us whether your product serves one business or many, so the voice
+        agent can be set up correctly.
       </p>
       <button
         type="button"
