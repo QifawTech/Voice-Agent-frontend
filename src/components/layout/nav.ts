@@ -77,7 +77,12 @@ export function navFor(
     ];
   }
 
-  // restaurant, and vasool until it exists
+  // restaurant, and vasool until it exists.
+  //
+  // Every link here stays inside /a/<slug>. A flat /orders would still render
+  // the right page, but the URL would carry no slug, so the layout would read
+  // "no agent" and the sidebar would snap back to the account-level menu — you
+  // would be thrown out of the agent by clicking a tab inside it.
   return [
     {
       label: "Overview",
@@ -86,11 +91,11 @@ export function navFor(
     {
       label: "Operations",
       links: [
-        { to: "/conversations", label: "Conversations", icon: MessageSquare },
-        { to: "/orders", label: "Orders", icon: ShoppingCart },
-        { to: "/voice-test", label: "Voice test", icon: Mic },
-        { to: "/widget", label: "Widget preview", icon: MonitorSmartphone },
-        { to: "/integration-guide", label: "Integration guide", icon: BookOpen },
+        { to: `${base}/conversations`, label: "Conversations", icon: MessageSquare },
+        { to: `${base}/orders`, label: "Orders", icon: ShoppingCart },
+        { to: `${base}/voice-test`, label: "Voice test", icon: Mic },
+        { to: `${base}/widget`, label: "Widget preview", icon: MonitorSmartphone },
+        { to: `${base}/integration-guide`, label: "Integration guide", icon: BookOpen },
       ],
     },
     {
@@ -117,6 +122,11 @@ export function titleFor(pathname: string): string {
     if (tail.startsWith("reminders/")) return "Edit reminder";
     if (tail === "people") return "People";
     if (tail === "dashboard") return "Dashboard";
+    if (tail === "conversations") return "Conversations";
+    if (tail === "orders") return "Orders";
+    if (tail === "voice-test") return "Voice test";
+    if (tail === "widget") return "Widget preview";
+    if (tail === "integration-guide") return "Integration guide";
   }
 
   if (pathname === "/agents/new") return "Add an agent";

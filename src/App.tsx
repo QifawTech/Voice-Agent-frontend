@@ -49,10 +49,26 @@ export default function App() {
         */}
         <Route path="/a/:slug" element={<DashboardLayout />}>
           <Route path="dashboard" element={<DashboardPage />} />
+
+          {/* Nudge */}
           <Route path="reminders" element={<RemindersAgendaPage />} />
           <Route path="reminders/new" element={<ReminderFormPage />} />
           <Route path="reminders/:reminderId" element={<ReminderFormPage />} />
           <Route path="people" element={<PeoplePage />} />
+
+          {/*
+            The restaurant pages, same components as the flat routes above.
+            They are mounted here as well so that every tab inside an agent
+            keeps the slug in the URL — without this, clicking Orders while
+            inside a restaurant agent lands on a slugless path, the layout
+            reads "no agent", and the sidebar throws you back to the
+            account-level menu.
+          */}
+          <Route path="conversations" element={<ConversationsPage />} />
+          <Route path="orders" element={<OrdersPage />} />
+          <Route path="voice-test" element={<VoiceTestPage />} />
+          <Route path="widget" element={<WidgetPreviewPage />} />
+          <Route path="integration-guide" element={<IntegrationGuidePage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { Building2, RefreshCw, AlertTriangle, Inbox, Mic, ArrowUpRight } from "lucide-react";
 import {
   Area,
@@ -432,6 +432,13 @@ function lastLine(c: ConversationLog): { who: string; text: string } | null {
  * only reads "Live" if the backend ever stores a call without an end time.
  */
 function CallsBand({ calls }: { calls: ConversationLog[] }) {
+  // This page is mounted both at /dashboard and at /a/<slug>/dashboard. Links
+  // out of it must keep whichever of those they started from: a bare
+  // /conversations from inside an agent drops the slug, and the sidebar then
+  // reads "no agent" and throws you back to the account-level menu.
+  const { slug } = useParams<{ slug?: string }>();
+  const base = slug ? `/a/${slug}` : "";
+
   const liveCount = calls.filter((c) => !c.ended_at).length;
 
   return (
@@ -448,7 +455,7 @@ function CallsBand({ calls }: { calls: ConversationLog[] }) {
           {liveCount > 0 ? `${liveCount} ${liveCount === 1 ? "call" : "calls"} live` : "Latest calls"}
         </h2>
         <Link
-          to="/conversations"
+          to={`${base}/conversations`}
           className="inline-flex items-center gap-1 rounded-chip text-[13px] text-band-muted transition-colors hover:text-band-text"
         >
           All conversations
@@ -462,7 +469,7 @@ function CallsBand({ calls }: { calls: ConversationLog[] }) {
             Calls appear here as soon as your agent answers one.
           </p>
           <Link
-            to="/voice-test"
+            to={`${base}/voice-test`}
             className="inline-flex w-fit items-center gap-2 rounded-ctl bg-band-text px-3.5 py-2 text-sm font-medium text-band transition-opacity hover:opacity-90"
           >
             <Mic size={15} />
