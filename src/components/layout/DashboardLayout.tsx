@@ -73,7 +73,7 @@ export default function DashboardLayout() {
 
       <GreetingSetupModal
         open={!tenancy.shouldPrompt && greeting.shouldPrompt}
-        tenantName={greeting.tenant?.name ?? "your business"}
+        accountName={greeting.account?.name ?? "your business"}
         currentWelcome={greeting.currentWelcome}
         onSave={greeting.save}
       />

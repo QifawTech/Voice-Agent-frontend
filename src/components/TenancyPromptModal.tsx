@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Check, Layers, Loader2, Store, X } from "lucide-react";
-import type { TenancyType } from "@/types/tenant";
+import type { TenancyType } from "@/types/account";
 
 /**
- * Asks whether the customer's product is single or multi tenant.
+ * Asks whether the customer's product is single or multi account.
  *
  * Deliberately a modal over the app rather than a wizard gating it: people
  * should be able to look around before answering a question about their own
@@ -51,15 +51,15 @@ export default function TenancyPromptModal({
     {
       key: "single" as TenancyType,
       icon: Store,
-      title: "Single Tenant",
+      title: "Single Account",
       body: "One product or application. The voice agent serves your own customers directly.",
       example: "A single restaurant's website",
     },
     {
       key: "multi" as TenancyType,
       icon: Layers,
-      title: "Multi Tenant",
-      body: "Your product serves many tenants, each with their own customers and data. The agent works independently for each.",
+      title: "Multi Account",
+      body: "Your product serves many accounts, each with their own customers and data. The agent works independently for each.",
       example: "A platform hosting many restaurants",
     },
   ];

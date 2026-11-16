@@ -5,8 +5,8 @@ import { Room, RoomEvent, Track, ConnectionState } from "livekit-client";
 import type { Participant, TranscriptionSegment } from "livekit-client";
 import { Mic, MicOff, Phone, PhoneOff, AudioLines, Radio, Bug } from "lucide-react";
 import { getLiveKitToken } from "@/api/livekit";
-import { listTenants } from "@/api/tenants";
-import type { Tenant } from "@/types/tenant";
+import { listAccounts } from "@/api/accounts";
+import type { Account } from "@/types/account";
 import type { TranscriptMessage } from "@/types/voice";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
@@ -32,8 +32,8 @@ import {
 import { cn } from "@/lib/utils";
 
 export default function VoiceTestPage() {
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [selectedTenant, setSelectedTenant] = useState("");
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selectedAccount, setSelectedAccount] = useState("");
   const [language, setLanguage] = useState("english");
   const [voice, setVoice] = useState(DEFAULT_VOICE_BY_LANGUAGE["english"] ?? "");
   const [pace, setPace] = useState(1.0);
@@ -62,28 +62,28 @@ export default function VoiceTestPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   // Configuring the agent is the point where this question stops being
-  // optional: single and multi tenant need different wiring.
+  // optional: single and multi account need different wiring.
   const tenancy = useTenancy();
   const [askTenancy, setAskTenancy] = useState(false);
 
   const roomRef = useRef<Room | null>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
-  const loadTenants = useCallback(async () => {
+  const loadAccounts = useCallback(async () => {
     try {
-      const res = await listTenants();
-      setTenants(res.tenants ?? []);
-      setSelectedTenant((cur) => cur || res.tenants?.[0]?.id || "");
+      const res = await listAccounts();
+      setAccounts(res.accounts ?? []);
+      setSelectedAccount((cur) => cur || res.accounts?.[0]?.id || "");
     } catch {
-      setError("Failed to load tenants.");
+      setError("Failed to load accounts.");
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void loadTenants();
-  }, [loadTenants]);
+    void loadAccounts();
+  }, [loadAccounts]);
 
   // Load the account's ElevenLabs models + voices once, when first needed.
   const loadElevenLabsData = useCallback(async () => {
@@ -161,14 +161,14 @@ export default function VoiceTestPage() {
   );
 
   const connect = useCallback(async () => {
-    const tenant = tenants.find((t) => t.id === selectedTenant);
-    if (!tenant) {
-      setError("Select a tenant first.");
+    const account = accounts.find((t) => t.id === selectedAccount);
+    if (!account) {
+      setError("Select a account first.");
       return;
     }
 
     // Ask before connecting rather than failing mid-call with a confusing 401.
-    if (!tenant.tenancy_type) {
+    if (!account.tenancy_type) {
       setAskTenancy(true);
       return;
     }
@@ -179,7 +179,7 @@ export default function VoiceTestPage() {
 
     try {
       const isEleven = ttsProvider === "elevenlabs";
-      const tokenRes = await getLiveKitToken(tenant.id, tenant.widget_api_key || "", {
+      const tokenRes = await getLiveKitToken(account.id, account.widget_api_key || "", {
         participant_name: "dashboard-tester",
         language,
         tts_provider: ttsProvider,
@@ -250,8 +250,8 @@ export default function VoiceTestPage() {
       setConnectionState(ConnectionState.Disconnected);
     }
   }, [
-    selectedTenant,
-    tenants,
+    selectedAccount,
+    accounts,
     language,
     voice,
     pace,
@@ -331,14 +331,14 @@ export default function VoiceTestPage() {
             <CardHeader title="Configuration" />
             <CardBody className="space-y-4 pt-4">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-text-muted">Tenant</span>
+                <span className="mb-1.5 block text-xs font-medium text-text-muted">Account</span>
                 <select
-                  value={selectedTenant}
-                  onChange={(e) => setSelectedTenant(e.target.value)}
+                  value={selectedAccount}
+                  onChange={(e) => setSelectedAccount(e.target.value)}
                   disabled={isConnected}
                   className="h-10 w-full disabled:opacity-60"
                 >
-                  {tenants.map((t) => (
+                  {accounts.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.name}
                     </option>
@@ -549,7 +549,7 @@ export default function VoiceTestPage() {
                     variant="primary"
                     onClick={connect}
                     loading={isConnecting}
-                    disabled={!selectedTenant}
+                    disabled={!selectedAccount}
                     icon={!isConnecting ? <Phone size={15} /> : undefined}
                     className="rounded-full px-5"
                   >
@@ -675,7 +675,7 @@ export default function VoiceTestPage() {
           await tenancy.choose(t);
           setAskTenancy(false);
           // Pull the updated tenancy_type back so connect() can proceed.
-          await loadTenants();
+          await loadAccounts();
         }}
       />
     </div>

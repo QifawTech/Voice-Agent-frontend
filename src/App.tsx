@@ -5,11 +5,12 @@ import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import IntegrationGuidePage from "@/pages/IntegrationGuidePage";
 import DashboardPage from "@/pages/DashboardPage";
-import TenantsPage from "@/pages/TenantsPage";
-import TenantDetailPage from "@/pages/TenantDetailPage";
+import AccountsPage from "@/pages/AccountsPage";
+import AccountDetailPage from "@/pages/AccountDetailPage";
 import ConversationsPage from "@/pages/ConversationsPage";
 import OrdersPage from "@/pages/OrdersPage";
 import VoiceTestPage from "@/pages/VoiceTestPage";
+import WidgetPreviewPage from "@/pages/WidgetPreviewPage";
 import SettingsPage from "@/pages/SettingsPage";
 
 export default function App() {
@@ -25,11 +26,12 @@ export default function App() {
 
         <Route element={<DashboardLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/tenants" element={<TenantsPage />} />
-          <Route path="/tenants/:id" element={<TenantDetailPage />} />
+          <Route path="/accounts" element={<AccountsPage />} />
+          <Route path="/accounts/:id" element={<AccountDetailPage />} />
           <Route path="/conversations" element={<ConversationsPage />} />
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/voice-test" element={<VoiceTestPage />} />
+          <Route path="/widget" element={<WidgetPreviewPage />} />
           <Route path="/integration-guide" element={<IntegrationGuidePage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>

@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Picker Directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&family=Noto+Sans+Tamil:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #fafafa; --subtle: #f4f4f5; --card: #ffffff;
+    --border: #e4e4e7; --border-light: #d4d4d8; --border-strong: #a1a1aa;
+    --text: #18181b; --muted: #52525b; --dim: #71717a;
+    --accent: #0f766e; --accent-hover: #115e59; --accent-tint: #e6f2f1;
+    --band: #18181b; --band-line: #2e2e33; --band-text: #f4f4f5;
+    --band-muted: #a1a1aa; --band-live: #2dd4bf;
+    --warning: #b45309;
+    --display: "Space Grotesk", Inter, system-ui, sans-serif;
+    --sans: Inter, system-ui, sans-serif;
+    --script: "Noto Sans Tamil", Inter, sans-serif;
+    --r-ctl: 9px; --r-card: 12px; --r-lg: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: var(--sans); color: var(--text); background: #ececee; padding: 40px 24px 80px; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .intro h1 { font-family: var(--display); font-size: 28px; letter-spacing: -0.02em; }
+  .intro p { color: var(--muted); margin-top: 8px; max-width: 72ch; line-height: 1.6; }
+  section.dir { margin: 48px 0; }
+  .dir-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .dir-head h2 { font-family: var(--display); font-size: 21px; letter-spacing: -0.02em; }
+  .dir-head span { color: var(--dim); font-size: 14px; }
+  .dir-note { color: var(--muted); font-size: 14px; line-height: 1.6; max-width: 76ch; margin: 8px 0 18px; }
+  .screen { background: var(--bg); border: 1px solid var(--border-light); border-radius: var(--r-lg); padding: 44px 40px 48px; }
+  .script { font-family: var(--script); }
+  button { font: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wave { display: inline-flex; align-items: center; gap: 2px; height: 20px; vertical-align: middle; }
+  .wave i { display: block; width: 3px; border-radius: 2px; background: var(--accent); }
+  .wave.light i { background: var(--band-live); }
+  .wave.grey i { background: var(--border-strong); }
+  .ico { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Switcher (shared) ───────────────────────────────── */
+  .sw-demo { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+  .sw { width: 240px; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--card); overflow: hidden; }
+  .sw-top { display: flex; align-items: center; gap: 10px; padding: 11px 12px; }
+  .sw-top .mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+  .sw-top b { font-family: var(--display); font-size: 14.5px; font-weight: 600; }
+  .sw-top .car { margin-left: auto; color: var(--dim); font-size: 11px; }
+  .sw-menu { border-top: 1px solid var(--border); padding: 5px; background: var(--subtle); }
+  .sw-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 0; background: none; padding: 8px 9px; border-radius: 8px; color: var(--muted); font-size: 13.5px; }
+  .sw-item.on { background: var(--card); color: var(--text); font-weight: 500; box-shadow: 0 1px 2px rgba(24,24,27,.06); }
+  .sw-item small { margin-left: auto; color: var(--dim); font-size: 11.5px; font-weight: 400; }
+  .sw-add { border-top: 1px solid var(--border); margin: 5px -5px -5px; padding: 9px 14px; display: flex; gap: 9px; align-items: center; color: var(--accent); font-size: 13.5px; font-weight: 500; }
+
+  /* ── A. Hear it first ────────────────────────────────── */
+  .a-q { font-family: var(--display); font-size: 27px; letter-spacing: -0.02em; }
+  .a-sub { color: var(--muted); margin-top: 7px; font-size: 15px; }
+  .a-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 28px; }
+  .a-opt { display: flex; flex-direction: column; text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-card); padding: 0; overflow: hidden; }
+  .a-opt:hover { border-color: var(--border-strong); }
+  .a-opt.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+  .a-talk { padding: 22px 20px 18px; background: var(--subtle); flex: 1; }
+  .a-who { font-size: 12.5px; color: var(--dim); margin-bottom: 7px; }
+  .a-bub { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 13px 13px 13px 4px; padding: 12px 14px; font-size: 14.5px; line-height: 1.55; color: var(--text); }
+  .a-bub + .a-who { margin-top: 14px; }
+  /* The reply steps in from the left so the exchange reads as two voices
+     rather than two stacked notices. */
+  .a-bub.them { border-radius: 13px 13px 4px 13px; background: var(--accent-tint); border-color: transparent; margin-left: 26px; }
+  .a-who.them-who { margin-left: 26px; }
+  .a-play { display: flex; align-items: center; gap: 10px; margin-top: 15px; color: var(--muted); font-size: 12.5px; }
+  .a-play span.pl { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-light); background: var(--card); color: var(--accent); }
+  .a-foot { padding: 15px 20px 17px; border-top: 1px solid var(--border); }
+  .a-foot h3 { font-family: var(--display); font-size: 16px; }
+  .a-foot p { color: var(--muted); font-size: 13.5px; margin-top: 3px; line-height: 1.5; }
+  .a-cta { margin-top: 26px; display: flex; align-items: center; gap: 16px; }
+  .btn { border: 0; background: var(--accent); color: #fff; padding: 10px 18px; border-radius: var(--r-ctl); font-size: 14.5px; font-weight: 500; }
+  .btn:hover { background: var(--accent-hover); }
+  .btn[disabled] { background: var(--border-light); color: var(--dim); cursor: not-allowed; }
+  .btn-quiet { background: none; color: var(--muted); border: 1px solid var(--border); }
+  .btn-quiet:hover { background: var(--subtle); color: var(--text); }
+
+  /* ── B. Switchboard ──────────────────────────────────── */
+  .b-board { background: var(--band); border-radius: var(--r-lg); padding: 26px 26px 10px; color: var(--band-text); }
+  .b-q { font-family: var(--display); font-size: 22px; letter-spacing: -0.02em; }
+  .b-sub { color: var(--band-muted); font-size: 14px; margin-top: 6px; }
+  .b-ch { display: grid; grid-template-columns: 94px 150px minmax(0,1fr) auto; gap: 18px; align-items: center; border-top: 1px solid var(--band-line); padding: 17px 0; text-align: left; width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; }
+  .b-ch:first-of-type { margin-top: 20px; }
+  .b-dir { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--band-muted); }
+  .b-dir svg { width: 14px; height: 14px; }
+  .b-name { font-family: var(--display); font-size: 16.5px; font-weight: 600; }
+  .b-name em { display: block; font-style: normal; font-family: var(--sans); font-size: 12.5px; font-weight: 400; color: var(--band-muted); margin-top: 2px; }
+  .b-said { color: var(--band-muted); font-size: 13.5px; line-height: 1.5; }
+  .b-said b { color: var(--band-text); font-weight: 400; }
+  .b-pick { background: var(--band-text); color: var(--band); border: 0; border-radius: var(--r-ctl); padding: 8px 15px; font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+  .b-pick:hover { background: #fff; }
+  .b-ch:hover .b-said b { color: #fff; }
+  .b-note { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* ── C. Two questions ────────────────────────────────── */
+  .c-wrap { max-width: 660px; }
+  .c-q { font-family: var(--display); font-size: 30px; line-height: 1.22; letter-spacing: -0.022em; }
+  .c-list { margin-top: 32px; border-top: 1px solid var(--border); }
+  .c-opt { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--border); padding: 20px 2px 20px 0; position: relative; }
+  .c-opt::before { content: ""; position: absolute; left: -16px; top: 20px; bottom: 20px; width: 2px; background: var(--accent); border-radius: 2px; opacity: 0; }
+  .c-opt:hover::before { opacity: .35; }
+  .c-opt.on::before { opacity: 1; }
+  .c-opt .said { font-size: 19px; line-height: 1.45; letter-spacing: -0.012em; }
+  .c-opt.on .said { color: var(--text); }
+  .c-opt .what { color: var(--muted); font-size: 14px; margin-top: 7px; line-height: 1.55; }
+  .c-opt .ex { display: flex; align-items: center; gap: 9px; margin-top: 11px; color: var(--dim); font-size: 13px; }
+  .c-cta { margin-top: 28px; }
+
+  .across { margin-top: 48px; }
+  .across h2 { font-family: var(--display); font-size: 21px; letter-spacing: -0.02em; margin-bottom: 14px; }
+  .cols { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .cols b { display: block; color: var(--text); font-weight: 600; margin-bottom: 3px; }
+  @media (max-width: 720px) {
+    body { padding: 24px 14px 60px; }
+    .screen { padding: 26px 18px 30px; }
+    .b-ch { grid-template-columns: 1fr auto; gap: 10px; }
+    .b-dir { order: -1; grid-column: 1 / -1; }
+    .b-said { grid-column: 1 / -1; }
+    .c-q { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="intro">
+    <h1>Picking an agent: three ways</h1>
+    <p>The same screen three times, with your real content. The thing to judge is how each one answers a question a new user actually has, which is not “what features does this have” but “what will this thing say when my phone rings”.</p>
+  </div>
+
+  <!-- A -->
+  <section class="dir">
+    <div class="dir-head"><h2>A. Hear it first</h2><span>You choose by reading the conversation you want.</span></div>
+    <p class="dir-note">Each option leads with a transcript, not a description. The agent speaks first, the label comes after. Picking a restaurant agent means recognising the call you want answered. The play control is honest — it plays a real sample in the chosen voice, which is your product demonstrating itself at the moment of choice.</p>
+    <div class="screen">
+      <h3 class="a-q">What should your agent do?</h3>
+      <p class="a-sub">You can add another one later.</p>
+      <div class="a-grid">
+        <button class="a-opt on" aria-pressed="true">
+          <div class="a-talk">
+            <p class="a-who">Your agent</p>
+            <p class="a-bub">Welcome to Spice Garden! What can I get started for you?</p>
+            <p class="a-who them-who">Caller</p>
+            <p class="a-bub them script">ரெண்டு பட்டர் நான், ஒரு பனீர் டிக்கா மசாலா</p>
+            <p class="a-play"><span class="pl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span><span class="wave" data-n="22"></span> Hear this in Tamil</p>
+          </div>
+          <div class="a-foot">
+            <h3>Answer my phone</h3>
+            <p>Takes orders and answers questions when customers call your business.</p>
+          </div>
+        </button>
+
+        <button class="a-opt" aria-pressed="false">
+          <div class="a-talk">
+            <p class="a-who">Your agent, calling you</p>
+            <p class="a-bub">Your electricity bill is due on Thursday. Want me to remind you again tomorrow morning?</p>
+            <p class="a-who them-who">You</p>
+            <p class="a-bub them">Yes, and remind me about the medicine at nine.</p>
+            <p class="a-play"><span class="pl"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></span><span class="wave" data-n="22"></span> Hear this in English</p>
+          </div>
+          <div class="a-foot">
+            <h3>Remind me</h3>
+            <p>Calls or messages you about bills, medicine and renewals before they are due.</p>
+          </div>
+        </button>
+      </div>
+      <div class="a-cta"><button class="btn">Set up this agent</button><span style="color:var(--dim);font-size:13.5px">Takes about five minutes.</span></div>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section class="dir">
+    <div class="dir-head"><h2>B. Switchboard</h2><span>Matches the console. Shows which way the call goes.</span></div>
+    <p class="dir-note">Built from the same dark band as your dashboard, so setup and daily use feel like one machine. Its real job is teaching the difference the rest of the product depends on: one agent waits for a call coming in, the other places a call going out. Most pickers hide that distinction. This one leads with it.</p>
+    <div class="screen">
+      <div class="b-board">
+        <h3 class="b-q">Add an agent</h3>
+        <p class="b-sub">Two lines are available on your plan.</p>
+
+        <button class="b-ch">
+          <span class="b-dir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/></svg> Incoming</span>
+          <span class="b-name">Restaurant<em>Answers your phone</em></span>
+          <span class="b-said"><b>“Welcome to Spice Garden! What can I get started for you?”</b><br>Takes the order, confirms the total, sends it to your kitchen.</span>
+          <span class="b-pick">Set up</span>
+        </button>
+
+        <button class="b-ch">
+          <span class="b-dir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V8"/><path d="m6 14 6-6 6 6"/></svg> Outgoing</span>
+          <span class="b-name">Reminders<em>Calls you</em></span>
+          <span class="b-said"><b>“Your electricity bill is due on Thursday.”</b><br>Bills, medicine and subscription renewals, on the schedule you set.</span>
+          <span class="b-pick">Set up</span>
+        </button>
+      </div>
+      <p class="b-note">Greyed-out rows would sit below for agents you have not built yet, so the board shows the shape of the platform without pretending.</p>
+    </div>
+  </section>
+
+  <!-- C -->
+  <section class="dir">
+    <div class="dir-head"><h2>C. In your own words</h2><span>No cards, no icons. The fastest to read.</span></div>
+    <p class="dir-note">The options are written as sentences the user would say about themselves, so choosing requires no translation from your vocabulary into theirs. Nothing is boxed; a hairline rule separates the two, and a teal bar marks the choice. This is the one that will still look right when there are six agent types, because a list grows and a card grid breaks.</p>
+    <div class="screen">
+      <div class="c-wrap">
+        <h3 class="c-q">Which of these sounds like you?</h3>
+        <div class="c-list">
+          <button class="c-opt on" aria-pressed="true">
+            <p class="said">People call my business and I want the phone answered properly, every time.</p>
+            <p class="what">Your agent picks up, takes the order in your customer’s language, confirms the total and sends it to your system.</p>
+            <p class="ex"><span class="wave grey" data-n="16"></span> Spice Garden answers 142 calls a day this way</p>
+          </button>
+          <button class="c-opt" aria-pressed="false">
+            <p class="said">I keep forgetting bills, medicine and renewals, and I want something to tell me.</p>
+            <p class="what">Your agent calls or messages you before each one is due, and keeps asking until you say it is done.</p>
+            <p class="ex"><span class="wave grey" data-n="16"></span> Electricity, rent, Claude Code, morning tablets</p>
+          </button>
+        </div>
+        <div class="c-cta"><button class="btn">Continue</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Switcher -->
+  <section class="dir">
+    <div class="dir-head"><h2>The switcher</h2><span>Where the picker lives once setup is done. Same in all three.</span></div>
+    <p class="dir-note">Your sidebar brand block becomes the way you move between agents and add the next one. It is the only new permanent piece of navigation this whole idea needs.</p>
+    <div class="screen sw-demo">
+      <div class="sw">
+        <div class="sw-top">
+          <span class="mark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg></span>
+          <b>Spice Garden</b><span class="car">▾</span>
+        </div>
+        <div class="sw-menu">
+          <button class="sw-item on">Spice Garden <small>Restaurant</small></button>
+          <button class="sw-item">My reminders <small>Assistant</small></button>
+          <div class="sw-add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> New agent</div>
+        </div>
+      </div>
+      <p style="max-width:40ch;color:var(--muted);font-size:14px;line-height:1.6">Closed, it reads as the name of the thing you are looking at. Open, it is the list of agents plus one way to add another. The label under each name is the only place the word “Restaurant” or “Assistant” appears in daily use.</p>
+    </div>
+  </section>
+
+  <section class="across">
+    <h2>True in all three</h2>
+    <div class="cols">
+      <div><b>The agent speaks first</b>Every option shows a real line in a real language before it shows a label. Nothing else in this market does that.</div>
+      <div><b>No feature lists</b>Two sentences per option. What it does, and what you get. Tick lists belong on a pricing page.</div>
+      <div><b>Picking does real work</b>It seeds that agent’s tools, its starting prompt and its setup checklist. Not just a saved label.</div>
+      <div><b>Only what is built</b>Two options while two exist. An empty card marked “coming soon” costs more trust than it buys.</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+  function seeded(s){return()=>(s=(s*9301+49297)%233280)/233280;}
+  document.querySelectorAll('.wave').forEach((w,k)=>{
+    const r=seeded(k+11), n=+w.dataset.n||20, h=w.clientHeight||20;
+    for(let i=0;i<n;i++){
+      const b=document.createElement('i');
+      const env=Math.sin(Math.PI*(i+1)/(n+1));
+      b.style.height=Math.max(3,Math.round(h*(0.22+0.78*env*r())))+'px';
+      w.appendChild(b);
+    }
+  });
+  document.querySelectorAll('.a-grid, .c-list').forEach(group=>{
+    group.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        group.querySelectorAll('button').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');});
+        btn.classList.add('on');btn.setAttribute('aria-pressed','true');
+      });
+    });
+  });
+</script>
+</body>
+</html>

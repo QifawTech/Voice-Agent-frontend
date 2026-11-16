@@ -39,7 +39,7 @@ export default function Header({ onMenuClick }: Props) {
 
       <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-bg-card px-2.5 py-1 text-xs font-medium text-text-muted">
         <ShieldCheck size={13} className={isSuperAdmin ? "text-accent" : "text-success"} />
-        {isSuperAdmin ? "Super admin" : "Tenant admin"}
+        {isSuperAdmin ? "Super admin" : "Account admin"}
       </span>
     </header>
   );

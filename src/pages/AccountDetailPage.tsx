@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Save, RefreshCw, Zap, Code, CheckCircle, XCircle, ArrowLeft, Check } from "lucide-react";
-import { getTenant, updateTenant, regenerateKey, testConnection, getEmbedCode } from "@/api/tenants";
-import type { Tenant, TenantUpdate } from "@/types/tenant";
+import { getAccount, updateAccount, regenerateKey, testConnection, getEmbedCode } from "@/api/accounts";
+import type { Account, AccountUpdate } from "@/types/account";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
@@ -33,14 +33,14 @@ type LanguagePrompt = { greeting?: string; instructions?: string };
 
 type Tab = "settings" | "sub-tenants" | "voice" | "tools" | "api" | "widget";
 
-export default function TenantDetailPage() {
+export default function AccountDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [tenant, setTenant] = useState<Tenant | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<Tab>("settings");
-  const [form, setForm] = useState<TenantUpdate>({});
+  const [form, setForm] = useState<AccountUpdate>({});
   const [testResult, setTestResult] = useState<{ success: boolean; response_time_ms?: number; error?: string } | null>(null);
   const [embedCode, setEmbedCode] = useState("");
   const [message, setMessage] = useState<{ text: string; type: "success" | "error" } | null>(null);
@@ -59,18 +59,18 @@ export default function TenantDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    getTenant(id)
+    getAccount(id)
       .then((t) => {
-        setTenant(t);
+        setAccount(t);
         setForm({ name: t.name, slug: t.slug, api_base_url: t.api_base_url || "", upi_id: t.upi_id || "" });
       })
-      .catch(() => setMessage({ text: "Failed to load tenant", type: "error" }))
+      .catch(() => setMessage({ text: "Failed to load account", type: "error" }))
       .finally(() => setLoading(false));
   }, [id]);
 
   // Fetch the ElevenLabs model + voice lists from the account (once). Called
   // when the provider is (or becomes) ElevenLabs, so we don't hit the API for
-  // tenants that never use it.
+  // accounts that never use it.
   const loadElevenLabsData = useCallback(async () => {
     if (elLoaded) return;
     setElError(null);
@@ -90,20 +90,20 @@ export default function TenantDetailPage() {
     }
   }, [elLoaded]);
 
-  // Auto-load if the tenant already has ElevenLabs selected.
+  // Auto-load if the account already has ElevenLabs selected.
   useEffect(() => {
-    const provider = (tenant?.voice_config as Record<string, unknown> | undefined)
+    const provider = (account?.voice_config as Record<string, unknown> | undefined)
       ?.tts_provider;
     if (provider === "elevenlabs") loadElevenLabsData();
-  }, [tenant, loadElevenLabsData]);
+  }, [account, loadElevenLabsData]);
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     if (!id) return;
     setSaving(true);
     try {
-      const updated = await updateTenant(id, form);
-      setTenant(updated);
+      const updated = await updateAccount(id, form);
+      setAccount(updated);
       setMessage({ text: "Saved successfully", type: "success" });
       setTimeout(() => setMessage(null), 3000);
     } catch {
@@ -128,7 +128,7 @@ export default function TenantDetailPage() {
     if (!id || !confirm("This will invalidate the existing API key. Continue?")) return;
     try {
       const updated = await regenerateKey(id);
-      setTenant(updated);
+      setAccount(updated);
       setMessage({ text: "API key regenerated", type: "success" });
     } catch {
       setMessage({ text: "Failed to regenerate key", type: "error" });
@@ -146,10 +146,10 @@ export default function TenantDetailPage() {
   }
 
   if (loading) return <LoadingSpinner />;
-  if (!tenant) return <div className="text-center py-20 text-text-muted">Tenant not found</div>;
+  if (!account) return <div className="text-center py-20 text-text-muted">Account not found</div>;
 
-  // Config saved on the tenant — the fallback when the form hasn't been touched.
-  const savedVoiceConfig = (tenant.voice_config ?? {}) as Record<string, unknown>;
+  // Config saved on the account — the fallback when the form hasn't been touched.
+  const savedVoiceConfig = (account.voice_config ?? {}) as Record<string, unknown>;
 
   // Voice config the form is currently editing (falls back to what's saved).
   const voiceConfig = (form.voice_config ?? savedVoiceConfig) as Record<string, unknown>;
@@ -232,10 +232,10 @@ export default function TenantDetailPage() {
 
   const tabs: { key: Tab; label: string }[] = [
     { key: "settings", label: "Settings" },
-    // Single-tenant accounts have no sub-tenants at all, so the tab is absent
+    // Single-account accounts have no sub-tenants at all, so the tab is absent
     // rather than empty — an empty tab would imply "none yet".
-    ...(tenant.tenancy_type === "multi"
-      ? [{ key: "sub-tenants" as Tab, label: "Tenants" }]
+    ...(account.tenancy_type === "multi"
+      ? [{ key: "sub-tenants" as Tab, label: "Accounts" }]
       : []),
     { key: "voice", label: "Voice Config" },
     { key: "tools", label: "Tools" },
@@ -248,23 +248,23 @@ export default function TenantDetailPage() {
       <Button
         variant="ghost"
         size="sm"
-        onClick={() => navigate("/tenants")}
+        onClick={() => navigate("/accounts")}
         icon={<ArrowLeft size={15} />}
         className="-ml-2"
       >
-        Tenants
+        Accounts
       </Button>
 
       <PageHeader
-        title={tenant.name}
-        subtitle={`/${tenant.slug}`}
+        title={account.name}
+        subtitle={`/${account.slug}`}
         actions={
           <>
             <Badge tone="accent">
-              {tenant.tenancy_type === "multi" ? "Multi tenant" : "Single tenant"}
+              {account.tenancy_type === "multi" ? "Multi account" : "Single account"}
             </Badge>
-            <Badge tone={tenant.is_active ? "success" : "danger"}>
-              {tenant.is_active ? "Active" : "Inactive"}
+            <Badge tone={account.is_active ? "success" : "danger"}>
+              {account.is_active ? "Active" : "Inactive"}
             </Badge>
           </>
         }
@@ -332,7 +332,7 @@ export default function TenantDetailPage() {
       )}
 
       {tab === "sub-tenants" && (
-        <SubTenantsTab tenantId={tenant.id} tenantName={tenant.name} />
+        <SubTenantsTab accountId={account.id} accountName={account.name} />
       )}
 
       {tab === "voice" && (
@@ -545,7 +545,7 @@ export default function TenantDetailPage() {
       )}
 
       {tab === "tools" && (
-        <ToolsTab tenantId={tenant.id} hasApiUrl={!!tenant.api_base_url} />
+        <ToolsTab accountId={account.id} hasApiUrl={!!account.api_base_url} />
       )}
 
       {tab === "api" && (
@@ -554,13 +554,13 @@ export default function TenantDetailPage() {
           <CardBody className="space-y-4 pt-4">
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
               <p className="min-w-0 break-all font-mono text-xs text-text-muted">
-                {tenant.api_base_url || "No API URL configured"}
+                {account.api_base_url || "No API URL configured"}
               </p>
               <Button
                 variant="secondary"
                 icon={<Zap size={15} />}
                 onClick={handleTestConnection}
-                disabled={!tenant.api_base_url}
+                disabled={!account.api_base_url}
                 className="shrink-0 self-start"
               >
                 Test connection
@@ -585,7 +585,7 @@ export default function TenantDetailPage() {
             <CardBody className="pt-4">
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                 <p className="min-w-0 break-all font-mono text-xs text-text-muted">
-                  {tenant.widget_api_key || "Not generated"}
+                  {account.widget_api_key || "Not generated"}
                 </p>
                 <Button
                   variant="danger"

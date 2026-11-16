@@ -25,7 +25,7 @@ export default function RegisterPage() {
         full_name: form.full_name,
       });
       // Sign them in and drop them straight into the app. The single/multi
-      // tenant question is asked as a dismissible prompt once they are in,
+      // account question is asked as a dismissible prompt once they are in,
       // not as a wizard blocking the door.
       await login(form.email, form.password);
       navigate("/dashboard");

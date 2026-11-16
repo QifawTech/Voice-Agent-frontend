@@ -1,11 +1,11 @@
 /**
- * "single" = one product, no sub-tenants. Config lives on the tenant.
+ * "single" = one product, no sub-tenants. Config lives on the account.
  * "multi"  = many sub-tenants, ALL served by the same one API. The
  *            sub-tenant is chosen by sending its slug to that API.
  */
 export type TenancyType = "single" | "multi";
 
-export interface Tenant {
+export interface Account {
   id: string;
   name: string;
   slug: string;
@@ -21,7 +21,7 @@ export interface Tenant {
   updated_at: string;
 }
 
-export interface TenantCreate {
+export interface AccountCreate {
   name: string;
   slug: string;
   platform?: string;
@@ -32,7 +32,7 @@ export interface TenantCreate {
   voice_config?: Record<string, unknown>;
 }
 
-export interface TenantUpdate {
+export interface AccountUpdate {
   name?: string;
   slug?: string;
   platform?: string;
@@ -44,18 +44,18 @@ export interface TenantUpdate {
   is_active?: boolean;
 }
 
-export interface TenantListResponse {
-  tenants: Tenant[];
+export interface AccountListResponse {
+  accounts: Account[];
   total: number;
   page: number;
   page_size: number;
 }
 
 /**
- * How a tenant's opening greeting is produced.
- * - "api"     → fetched live from the tenant's own API (e.g. menu size, best
+ * How a account's opening greeting is produced.
+ * - "api"     → fetched live from the account's own API (e.g. menu size, best
  *               sellers) via the get_greeting tool.
- * - "default" → a static welcome the tenant typed, using their name.
+ * - "default" → a static welcome the account typed, using their name.
  */
 export type GreetingMode = "api" | "default";
 
@@ -66,8 +66,8 @@ export interface GreetingSetup {
 }
 
 /**
- * Read a completed greeting setup out of a tenant's voice_config, or null when
- * the tenant has not finished setup yet (which is when the popup must appear).
+ * Read a completed greeting setup out of a account's voice_config, or null when
+ * the account has not finished setup yet (which is when the popup must appear).
  */
 export function readGreetingSetup(
   voiceConfig: Record<string, unknown> | null | undefined,
@@ -90,15 +90,15 @@ export function readDefaultGreeting(
 
 
 /**
- * One tenant of a multi-tenant customer.
+ * One account of a multi-tenant customer.
  *
  * `name` and `slug` are owned by the customer's own API and refreshed by the
  * sync — they are read-only here. Only upi_id and voice_config are editable,
- * and a null value means "inherit from the parent tenant".
+ * and a null value means "inherit from the parent account".
  */
 export interface SubTenant {
   id: string;
-  tenant_id: string;
+  account_id: string;
   name: string;
   slug: string;
   upi_id: string | null;

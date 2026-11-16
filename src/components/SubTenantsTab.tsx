@@ -5,19 +5,19 @@ import {
   listSubTenants,
   syncSubTenants,
   updateSubTenantOverrides,
-} from "@/api/tenants";
+} from "@/api/accounts";
 import SyncDiagnostic from "@/components/SyncDiagnostic";
 import ShareWithDeveloper from "@/components/ShareWithDeveloper";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
-import type { SubTenant, SyncDiagnostic as Diagnostic } from "@/types/tenant";
+import type { SubTenant, SyncDiagnostic as Diagnostic } from "@/types/account";
 
 /**
- * The Tenants tab for a multi-tenant account.
+ * The Accounts tab for a multi-tenant account.
  *
  * Name and slug render as read-only with a lock icon, because they come from
  * the customer's API and the next sync would overwrite any edit. Only the
  * display overrides (greeting, UPI) are editable, and leaving them blank means
- * "inherit from the parent tenant".
+ * "inherit from the parent account".
  */
 
 function timeAgo(iso: string | null) {
@@ -31,11 +31,11 @@ function timeAgo(iso: string | null) {
 }
 
 function SubTenantRow({
-  tenantId,
+  accountId,
   sub,
   onSaved,
 }: {
-  tenantId: string;
+  accountId: string;
   sub: SubTenant;
   onSaved: (s: SubTenant) => void;
 }) {
@@ -51,7 +51,7 @@ function SubTenantRow({
   async function save() {
     setSaving(true);
     try {
-      const updated = await updateSubTenantOverrides(tenantId, sub.id, {
+      const updated = await updateSubTenantOverrides(accountId, sub.id, {
         // Empty string means "inherit", which the backend stores as null.
         upi_id: upi.trim() || null,
         voice_config: greeting.trim() ? { greeting: greeting.trim() } : null,
@@ -64,7 +64,7 @@ function SubTenantRow({
 
   async function loadEmbed() {
     if (embed) return;
-    const res = await getSubTenantEmbedCode(tenantId, sub.id);
+    const res = await getSubTenantEmbedCode(accountId, sub.id);
     setEmbed(res.embed_code);
   }
 
@@ -189,11 +189,11 @@ function SubTenantRow({
 }
 
 export default function SubTenantsTab({
-  tenantId,
-  tenantName,
+  accountId,
+  accountName,
 }: {
-  tenantId: string;
-  tenantName: string;
+  accountId: string;
+  accountName: string;
 }) {
   const [subs, setSubs] = useState<SubTenant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -201,11 +201,11 @@ export default function SubTenantsTab({
   const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(null);
 
   const load = useCallback(() => {
-    listSubTenants(tenantId)
+    listSubTenants(accountId)
       .then((r) => setSubs(r.sub_tenants))
       .catch(() => setSubs([]))
       .finally(() => setLoading(false));
-  }, [tenantId]);
+  }, [accountId]);
 
   useEffect(load, [load]);
 
@@ -213,7 +213,7 @@ export default function SubTenantsTab({
     setSyncing(true);
     setDiagnostic(null);
     try {
-      const res = await syncSubTenants(tenantId);
+      const res = await syncSubTenants(accountId);
       if (res.success) {
         setSubs(res.sub_tenants);
         setDiagnostic({
@@ -250,7 +250,7 @@ export default function SubTenantsTab({
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h3 className="text-sm font-semibold">Your tenants</h3>
+          <h3 className="text-sm font-semibold">Your accounts</h3>
           <p className="text-text-muted text-sm mt-1">
             Read from your API — last synced {timeAgo(lastSynced)}.
           </p>
@@ -277,7 +277,7 @@ export default function SubTenantsTab({
           {subs.map((s) => (
             <SubTenantRow
               key={s.id}
-              tenantId={tenantId}
+              accountId={accountId}
               sub={s}
               onSaved={(u) => setSubs(subs.map((x) => (x.id === u.id ? u : x)))}
             />
@@ -285,7 +285,7 @@ export default function SubTenantsTab({
         </div>
       ) : (
         <div className="border border-border rounded-xl p-8 text-center">
-          <p className="text-sm font-medium">No tenants yet</p>
+          <p className="text-sm font-medium">No accounts yet</p>
           <p className="text-text-muted text-sm mt-1.5">
             Click Re-sync to read them from your API.
           </p>
@@ -294,8 +294,8 @@ export default function SubTenantsTab({
 
       {(subs.length === 0 || diagnostic?.reason === "not_found") && (
         <ShareWithDeveloper
-          guideUrl={`${window.location.origin}/guide/${tenantId}`}
-          businessName={tenantName}
+          guideUrl={`${window.location.origin}/guide/${accountId}`}
+          businessName={accountName}
         />
       )}
     </div>

@@ -1,29 +1,29 @@
 import { useState } from "react";
 import { Check, Loader2, MessageSquare, Sparkles } from "lucide-react";
-import type { GreetingMode } from "@/types/tenant";
+import type { GreetingMode } from "@/types/account";
 
 /**
- * Asks how the tenant's opening greeting should be produced, before the agent
+ * Asks how the account's opening greeting should be produced, before the agent
  * is allowed to greet callers with anything real.
  *
- * Required (no dismiss): every tenant must pick a mode. Mirrors
+ * Required (no dismiss): every account must pick a mode. Mirrors
  * TenancyPromptModal in look and flow, with one extra step — choosing
- * "Default" reveals an editable welcome line, pre-filled from the tenant name.
+ * "Default" reveals an editable welcome line, pre-filled from the account name.
  */
 export default function GreetingSetupModal({
   open,
-  tenantName,
+  accountName,
   currentWelcome,
   onSave,
 }: {
   open: boolean;
-  tenantName: string;
+  accountName: string;
   currentWelcome?: string;
   onSave: (mode: GreetingMode, welcomeText?: string) => Promise<void> | void;
 }) {
   const defaultWelcome =
     currentWelcome?.trim() ||
-    `Welcome to ${tenantName}! How can I help you today?`;
+    `Welcome to ${accountName}! How can I help you today?`;
 
   const [choice, setChoice] = useState<GreetingMode | null>(null);
   const [welcome, setWelcome] = useState(defaultWelcome);
@@ -62,7 +62,7 @@ export default function GreetingSetupModal({
       icon: MessageSquare,
       title: "Default welcome (static)",
       body: "A simple fixed welcome using your business name. No API needed.",
-      example: `Welcome to ${tenantName}! How can I help you today?`,
+      example: `Welcome to ${accountName}! How can I help you today?`,
     },
   ];
 
@@ -123,7 +123,7 @@ export default function GreetingSetupModal({
               onChange={(e) => setWelcome(e.target.value)}
               rows={3}
               className="w-full rounded-lg border border-border bg-bg/40 px-3 py-2.5 text-sm leading-relaxed focus:border-accent focus:outline-none resize-none"
-              placeholder={`Welcome to ${tenantName}! How can I help you today?`}
+              placeholder={`Welcome to ${accountName}! How can I help you today?`}
             />
             <p className="text-text-dim text-xs mt-1.5">
               Spoken as-is at the start of every call.

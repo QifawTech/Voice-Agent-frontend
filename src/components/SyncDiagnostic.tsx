@@ -1,5 +1,5 @@
 import { AlertTriangle, CheckCircle2, Link2 } from "lucide-react";
-import type { SyncDiagnostic as Diagnostic } from "@/types/tenant";
+import type { SyncDiagnostic as Diagnostic } from "@/types/account";
 
 /**
  * Renders the result of a sub-tenant sync or endpoint test.
@@ -9,7 +9,7 @@ import type { SyncDiagnostic as Diagnostic } from "@/types/tenant";
  * we expected — which is what lets someone spot a shape mismatch in seconds
  * rather than filing a support ticket.
  *
- * Used in onboarding step 4, the Tenants tab and the integration guide, so the
+ * Used in onboarding step 4, the Accounts tab and the integration guide, so the
  * wording stays identical wherever a sync is run.
  */
 

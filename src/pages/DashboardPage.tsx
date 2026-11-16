@@ -14,9 +14,9 @@ import {
 } from "recharts";
 import { useAuthStore } from "@/stores/authStore";
 import { getOverview, listConversations } from "@/api/analytics";
-import { getTenant, listTenants } from "@/api/tenants";
+import { getAccount, listAccounts } from "@/api/accounts";
 import type { AnalyticsOverview, ConversationLog, DailyAnalytics } from "@/types/analytics";
-import type { Tenant } from "@/types/tenant";
+import type { Account } from "@/types/account";
 import PageHeader from "@/components/shared/PageHeader";
 import SegmentedControl from "@/components/shared/SegmentedControl";
 import EmptyState from "@/components/shared/EmptyState";
@@ -71,10 +71,10 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [ownTenant, setOwnTenant] = useState<Tenant | null>(null);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
-  const [tenantsResolved, setTenantsResolved] = useState(false);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [ownAccount, setOwnAccount] = useState<Account | null>(null);
+  const [selectedAccountId, setSelectedAccountId] = useState("");
+  const [accountsResolved, setAccountsResolved] = useState(false);
   const [days, setDays] = useState(30);
 
   const isSuperAdmin = user?.role === "super_admin";
@@ -82,38 +82,38 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!user) return;
     if (isSuperAdmin) {
-      listTenants(1, 100)
+      listAccounts(1, 100)
         .then((res) => {
-          setTenants(res.tenants);
-          if (res.tenants.length > 0) setSelectedTenantId(res.tenants[0].id);
+          setAccounts(res.accounts);
+          if (res.accounts.length > 0) setSelectedAccountId(res.accounts[0].id);
           else setLoading(false);
         })
         .catch(() => {
           setError("Couldn't load your workspaces. Check that the backend is running, then try again.");
           setLoading(false);
         })
-        .finally(() => setTenantsResolved(true));
-    } else if (user.tenant_id) {
-      setSelectedTenantId(user.tenant_id);
-      setTenantsResolved(true);
+        .finally(() => setAccountsResolved(true));
+    } else if (user.account_id) {
+      setSelectedAccountId(user.account_id);
+      setAccountsResolved(true);
       // Only for the page title; the dashboard works without it.
-      getTenant(user.tenant_id).then(setOwnTenant).catch(() => {});
+      getAccount(user.account_id).then(setOwnAccount).catch(() => {});
     } else {
       setLoading(false);
-      setTenantsResolved(true);
+      setAccountsResolved(true);
     }
   }, [user, isSuperAdmin]);
 
   const fetchAll = useCallback(
     (opts?: { silent?: boolean }) => {
-      if (!selectedTenantId) return;
+      if (!selectedAccountId) return;
       if (opts?.silent) setRefreshing(true);
       else setLoading(true);
       setError("");
       Promise.all([
-        getOverview(selectedTenantId, days),
+        getOverview(selectedAccountId, days),
         // The band is a bonus: if it fails, the dashboard still renders.
-        listConversations(selectedTenantId, 1, 4).catch(() => null),
+        listConversations(selectedAccountId, 1, 4).catch(() => null),
       ])
         .then(([overview, recent]) => {
           setData(overview);
@@ -129,7 +129,7 @@ export default function DashboardPage() {
           setRefreshing(false);
         });
     },
-    [selectedTenantId, days],
+    [selectedAccountId, days],
   );
 
   useEffect(() => {
@@ -168,10 +168,10 @@ export default function DashboardPage() {
     };
   }, [daily]);
 
-  const selectedTenant = isSuperAdmin
-    ? tenants.find((t) => t.id === selectedTenantId)
-    : ownTenant;
-  const title = selectedTenant?.name ?? "Dashboard";
+  const selectedAccount = isSuperAdmin
+    ? accounts.find((t) => t.id === selectedAccountId)
+    : ownAccount;
+  const title = selectedAccount?.name ?? "Dashboard";
 
   // ── Non-data states ────────────────────────────────────────────────
 
@@ -184,17 +184,17 @@ export default function DashboardPage() {
     );
   }
 
-  if (isSuperAdmin && tenantsResolved && tenants.length === 0 && !error) {
+  if (isSuperAdmin && accountsResolved && accounts.length === 0 && !error) {
     return (
       <div className="space-y-6">
         <PageHeader title="Dashboard" />
         <EmptyState
           icon={<Building2 size={24} />}
-          title="Create your first tenant"
-          description="Analytics appear once a tenant exists and its voice agent starts taking calls."
+          title="Create your first account"
+          description="Analytics appear once a account exists and its voice agent starts taking calls."
           action={
-            <Button variant="primary" icon={<Building2 size={15} />} onClick={() => navigate("/tenants")}>
-              Create tenant
+            <Button variant="primary" icon={<Building2 size={15} />} onClick={() => navigate("/accounts")}>
+              Create account
             </Button>
           }
         />
@@ -202,7 +202,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (!isSuperAdmin && tenantsResolved && !user?.tenant_id) {
+  if (!isSuperAdmin && accountsResolved && !user?.account_id) {
     return (
       <div className="space-y-6">
         <PageHeader title="Dashboard" />
@@ -250,14 +250,14 @@ export default function DashboardPage() {
         subtitle={`Calls and orders over the last ${days} days`}
         actions={
           <>
-            {isSuperAdmin && tenants.length > 0 && (
+            {isSuperAdmin && accounts.length > 0 && (
               <select
-                value={selectedTenantId}
-                onChange={(e) => setSelectedTenantId(e.target.value)}
+                value={selectedAccountId}
+                onChange={(e) => setSelectedAccountId(e.target.value)}
                 aria-label="Select workspace"
                 className="h-9 text-sm"
               >
-                {tenants.map((t) => (
+                {accounts.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

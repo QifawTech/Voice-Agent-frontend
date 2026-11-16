@@ -2,7 +2,7 @@ export interface User {
   id: string;
   email: string;
   full_name: string;
-  tenant_id: string | null;
+  account_id: string | null;
   role: "super_admin" | "tenant_admin";
   is_active: boolean;
   last_login_at: string | null;
@@ -24,7 +24,7 @@ export interface LoginPayload {
 export interface UpdateProfilePayload {
   email?: string;
   full_name?: string;
-  // No role, tenant_id or is_active: the server refuses all three. See
+  // No role, account_id or is_active: the server refuses all three. See
   // UserUpdate in app/schemas/auth.py for why.
 }
 
@@ -37,6 +37,6 @@ export interface RegisterPayload {
   email: string;
   password: string;
   full_name: string;
-  // No role or tenant_id: the server assigns both. Signup always produces a
-  // tenant_admin with no tenant, and sending them would be ignored anyway.
+  // No role or account_id: the server assigns both. Signup always produces a
+  // tenant_admin with no account, and sending them would be ignored anyway.
 }

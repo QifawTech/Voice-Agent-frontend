@@ -45,7 +45,7 @@ const FEATURES = [
   {
     icon: Code2,
     title: "Add it anywhere",
-    body: "A drop-in website widget or a phone number. One API key per tenant, multi-tenant from day one.",
+    body: "A drop-in website widget or a phone number. One API key per account, multi-tenant from day one.",
   },
 ];
 

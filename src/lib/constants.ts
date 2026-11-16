@@ -9,7 +9,7 @@ export const LANGUAGES = [
   { code: "malayalam", name: "Malayalam" },
 ] as const;
 
-// Languages a tenant can write a custom system prompt for (dashboard).
+// Languages a account can write a custom system prompt for (dashboard).
 // Keep this a subset of LANGUAGES — only English and Tamil are enabled for now.
 export const PROMPT_LANGUAGES = [
   { code: "english", name: "English" },

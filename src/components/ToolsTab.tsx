@@ -36,7 +36,7 @@ import {
 } from "@/types/tool";
 
 /**
- * The Tools tab — what this tenant's voice agent can actually do.
+ * The Tools tab — what this account's voice agent can actually do.
  *
  * A tool is a function the model may call, plus the HTTP request that call
  * turns into. Both halves are edited here, which is the point: the seven
@@ -49,7 +49,7 @@ import {
  *      reads when deciding whether to call a tool, so the field is labelled
  *      that way rather than as a note to self.
  *
- *   2. The path is relative to the tenant's API base URL, shown as a prefix on
+ *   2. The path is relative to the account's API base URL, shown as a prefix on
  *      the input so nobody pastes a full URL into it.
  *
  *   3. A tool can be tested against the real API before a customer meets it,
@@ -67,7 +67,7 @@ const METHOD_COLORS: Record<HttpMethod, string> = {
 const EMPTY_SCHEMA: JsonSchemaObject = { type: "object", properties: {}, required: [] };
 
 /** The shape a brand-new tool starts in. */
-function blankTool(): Omit<Tool, "id" | "tenant_id" | "created_at" | "updated_at"> {
+function blankTool(): Omit<Tool, "id" | "account_id" | "created_at" | "updated_at"> {
   return {
     name: "",
     display_name: "",
@@ -374,17 +374,17 @@ function ParametersEditor({
 // ---------------------------------------------------------------------------
 
 /**
- * Runs the saved tool against the tenant's real API.
+ * Runs the saved tool against the account's real API.
  *
  * The warning is not boilerplate: testing create_order places an order, and
  * testing cancel_order cancels one. Better said plainly here than discovered
  * in the order list.
  */
 function TestPanel({
-  tenantId,
+  accountId,
   tool,
 }: {
-  tenantId: string;
+  accountId: string;
   tool: Tool;
 }) {
   const [argsText, setArgsText] = useState(() => suggestArgs(tool));
@@ -406,7 +406,7 @@ function TestPanel({
     setResult(null);
     try {
       setResult(
-        await testTool(tenantId, tool.id, {
+        await testTool(accountId, tool.id, {
           arguments: args,
           restaurant_id: restaurantId.trim() || null,
         }),
@@ -455,7 +455,7 @@ function TestPanel({
       <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <div className="flex-1">
           <label className="block text-xs font-medium text-text-muted mb-1.5">
-            Test as tenant (optional)
+            Test as account (optional)
           </label>
           <input
             value={restaurantId}
@@ -569,14 +569,14 @@ function suggestArgs(tool: Tool): string {
 // ---------------------------------------------------------------------------
 
 function ToolRow({
-  tenantId,
+  accountId,
   tool,
   isNew,
   onSaved,
   onDeleted,
   onCancelNew,
 }: {
-  tenantId: string;
+  accountId: string;
   tool: Tool;
   isNew?: boolean;
   onSaved: (t: Tool) => void;
@@ -615,8 +615,8 @@ function ToolRow({
         sort_order: form.sort_order,
       };
       const saved = isNew
-        ? await createTool(tenantId, payload)
-        : await updateTool(tenantId, tool.id, payload);
+        ? await createTool(accountId, payload)
+        : await updateTool(accountId, tool.id, payload);
       onSaved(saved);
       if (!isNew) setOpen(false);
     } catch (e) {
@@ -635,7 +635,7 @@ function ToolRow({
     setBusy(true);
     setError(null);
     try {
-      onSaved(await updateTool(tenantId, tool.id, { is_enabled: !form.is_enabled }));
+      onSaved(await updateTool(accountId, tool.id, { is_enabled: !form.is_enabled }));
     } catch (e) {
       setError(errorText(e, "Could not change whether this tool is enabled."));
     } finally {
@@ -648,7 +648,7 @@ function ToolRow({
       return;
     setBusy(true);
     try {
-      onSaved(await resetTool(tenantId, tool.id));
+      onSaved(await resetTool(accountId, tool.id));
     } catch (e) {
       setError(errorText(e, "Could not reset this tool."));
     } finally {
@@ -666,7 +666,7 @@ function ToolRow({
       return;
     setBusy(true);
     try {
-      await deleteTool(tenantId, tool.id);
+      await deleteTool(accountId, tool.id);
       onDeleted(tool.id);
     } catch (e) {
       setError(errorText(e, "Could not delete this tool."));
@@ -876,7 +876,7 @@ function ToolRow({
             </div>
           </div>
 
-          {!isNew && <TestPanel tenantId={tenantId} tool={tool} />}
+          {!isNew && <TestPanel accountId={accountId} tool={tool} />}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
             <button
@@ -933,7 +933,7 @@ function ToolRow({
 /**
  * The built-in restaurant tools on offer.
  *
- * Shown open when the tenant has none of them, because an empty Tools tab with
+ * Shown open when the account has none of them, because an empty Tools tab with
  * an "Add tool" button asks someone to hand-write check_menu from scratch —
  * when the thing they almost certainly want is already written.
  */
@@ -1049,10 +1049,10 @@ function PresetPicker({
 // ---------------------------------------------------------------------------
 
 export default function ToolsTab({
-  tenantId,
+  accountId,
   hasApiUrl,
 }: {
-  tenantId: string;
+  accountId: string;
   hasApiUrl: boolean;
 }) {
   const [tools, setTools] = useState<Tool[]>([]);
@@ -1066,18 +1066,18 @@ export default function ToolsTab({
   const load = useCallback(async () => {
     try {
       const [list, presetList] = await Promise.all([
-        listTools(tenantId),
-        listToolPresets(tenantId),
+        listTools(accountId),
+        listToolPresets(accountId),
       ]);
       setTools(list.tools);
       setFallback(list.using_preset_fallback);
       setPresets(presetList.presets);
     } catch (e) {
-      setError(errorText(e, "Could not load this tenant's tools."));
+      setError(errorText(e, "Could not load this account's tools."));
     } finally {
       setLoading(false);
     }
-  }, [tenantId]);
+  }, [accountId]);
 
   useEffect(() => {
     void load();
@@ -1087,10 +1087,10 @@ export default function ToolsTab({
     setInstalling(true);
     setError(null);
     try {
-      const list = await installToolPresets(tenantId, names);
+      const list = await installToolPresets(accountId, names);
       setTools(list.tools);
       setFallback(list.using_preset_fallback);
-      setPresets((await listToolPresets(tenantId)).presets);
+      setPresets((await listToolPresets(accountId)).presets);
     } catch (e) {
       setError(errorText(e, "The tools could not be added."));
     } finally {
@@ -1107,7 +1107,7 @@ export default function ToolsTab({
     });
     setFallback(false);
     setAddingNew(false);
-    void listToolPresets(tenantId).then((p) => setPresets(p.presets));
+    void listToolPresets(accountId).then((p) => setPresets(p.presets));
   }
 
   if (loading) return <LoadingSpinner />;
@@ -1147,7 +1147,7 @@ export default function ToolsTab({
         <div className="flex items-start gap-2 text-sm bg-warning/10 border border-warning/30 text-warning rounded-lg px-4 py-3">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" />
           <span>
-            No API base URL is set for this tenant, so every tool call will fail. Set
+            No API base URL is set for this account, so every tool call will fail. Set
             it under API Connection first.
           </span>
         </div>
@@ -1157,7 +1157,7 @@ export default function ToolsTab({
         <div className="flex items-start gap-2 text-sm bg-info/10 border border-info/30 text-info rounded-lg px-4 py-3">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" />
           <span>
-            This tenant has no tools of its own, so the agent is running on the
+            This account has no tools of its own, so the agent is running on the
             standard restaurant set. Add them below to see and edit what it can do.
           </span>
         </div>
@@ -1173,11 +1173,11 @@ export default function ToolsTab({
       {addingNew && (
         <div className="border border-accent/40 rounded-xl overflow-hidden">
           <ToolRow
-            tenantId={tenantId}
+            accountId={accountId}
             tool={{
               ...blankTool(),
               id: "new",
-              tenant_id: tenantId,
+              account_id: accountId,
               created_at: "",
               updated_at: "",
             }}
@@ -1194,7 +1194,7 @@ export default function ToolsTab({
           {tools.map((t) => (
             <ToolRow
               key={t.id}
-              tenantId={tenantId}
+              accountId={accountId}
               tool={t}
               onSaved={afterSave}
               onDeleted={(id) => setTools((prev) => prev.filter((x) => x.id !== id))}

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { Check, Copy, Loader2, Play, Terminal } from "lucide-react";
-import { testListingEndpoint } from "@/api/tenants";
+import { testListingEndpoint } from "@/api/accounts";
 import SyncDiagnostic from "@/components/SyncDiagnostic";
 import ShareWithDeveloper from "@/components/ShareWithDeveloper";
-import type { SyncDiagnostic as Diagnostic } from "@/types/tenant";
+import type { SyncDiagnostic as Diagnostic } from "@/types/account";
 
 /**
  * The customer-facing integration guide.
@@ -99,13 +99,13 @@ function CodeBlock({ code }: { code: string }) {
 }
 
 export default function IntegrationGuidePage({
-  tenantId,
-  tenantName,
+  accountId,
+  accountName,
   apiBaseUrl,
   embedded = false,
 }: {
-  tenantId?: string;
-  tenantName?: string;
+  accountId?: string;
+  accountName?: string;
   apiBaseUrl?: string | null;
   embedded?: boolean;
 } = {}) {
@@ -114,16 +114,16 @@ export default function IntegrationGuidePage({
   const [testing, setTesting] = useState(false);
   const [diagnostic, setDiagnostic] = useState<Diagnostic | null>(null);
 
-  const isPublic = !tenantId && Boolean(params.token);
+  const isPublic = !accountId && Boolean(params.token);
   const fullUrl = apiBaseUrl
     ? `${apiBaseUrl.replace(/\/$/, "")}/voice-agent/restaurants`
     : "https://your-api.com/voice-agent/restaurants";
 
   async function runTest() {
-    if (!tenantId) return;
+    if (!accountId) return;
     setTesting(true);
     try {
-      const res = await testListingEndpoint(tenantId);
+      const res = await testListingEndpoint(accountId);
       setDiagnostic(res.diagnostic);
     } catch {
       setDiagnostic({
@@ -145,7 +145,7 @@ export default function IntegrationGuidePage({
           <h1 className="text-2xl font-bold tracking-tight">Integration Guide</h1>
           <p className="text-text-muted text-sm mt-1.5">
             One endpoint connects your restaurants to the voice agent
-            {tenantName ? ` for ${tenantName}` : ""}.
+            {accountName ? ` for ${accountName}` : ""}.
           </p>
         </div>
       )}
@@ -220,7 +220,7 @@ Authorization: Bearer <the same token you gave us for /voice-agent/menu>
       </section>
 
       {/* Test */}
-      {tenantId && (
+      {accountId && (
         <section className="mb-8">
           <h2 className="text-base font-semibold mb-3">Test it</h2>
           <p className="text-text-muted text-sm mb-4">
@@ -274,10 +274,10 @@ Authorization: Bearer <the same token you gave us for /voice-agent/menu>
         </div>
       </section>
 
-      {tenantId && !embedded && (
+      {accountId && !embedded && (
         <ShareWithDeveloper
-          guideUrl={`${window.location.origin}/guide/${tenantId}`}
-          businessName={tenantName}
+          guideUrl={`${window.location.origin}/guide/${accountId}`}
+          businessName={accountName}
         />
       )}
     </div>

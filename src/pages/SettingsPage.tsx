@@ -14,7 +14,7 @@ import {
 import { changePassword, updateMe } from "@/api/auth";
 import { useTenancy } from "@/hooks/useTenancy";
 import { useAuthStore } from "@/stores/authStore";
-import type { TenancyType } from "@/types/tenant";
+import type { TenancyType } from "@/types/account";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
 import Badge from "@/components/shared/Badge";
@@ -68,15 +68,15 @@ const TENANCY_OPTIONS = [
   {
     key: "single" as TenancyType,
     icon: Store,
-    title: "Single Tenant",
+    title: "Single Account",
     body: "One product or application. The voice agent serves your own customers directly.",
     example: "A single restaurant's website",
   },
   {
     key: "multi" as TenancyType,
     icon: Layers,
-    title: "Multi Tenant",
-    body: "Your product serves many tenants, each with their own customers and data.",
+    title: "Multi Account",
+    body: "Your product serves many accounts, each with their own customers and data.",
     example: "A platform hosting many restaurants",
   },
 ];
@@ -177,8 +177,8 @@ export default function SettingsPage() {
       await tenancy.choose(t);
       setTenancyStatus({
         tone: "ok",
-        text: tenancy.tenant
-          ? `Switched to ${t === "multi" ? "Multi" : "Single"} Tenant.`
+        text: tenancy.account
+          ? `Switched to ${t === "multi" ? "Multi" : "Single"} Account.`
           : "Saved. This will be applied to the product you create.",
       });
     } catch (e) {
@@ -330,7 +330,7 @@ export default function SettingsPage() {
               action={
                 tenancy.tenancyType ? (
                   <Badge tone="accent">
-                    {tenancy.tenancyType === "multi" ? "Multi tenant" : "Single tenant"}
+                    {tenancy.tenancyType === "multi" ? "Multi account" : "Single account"}
                   </Badge>
                 ) : (
                   <Badge tone="warning">Not set</Badge>
@@ -339,16 +339,16 @@ export default function SettingsPage() {
             />
             <CardBody className="pt-4">
               {isSuperAdmin ? (
-                // A super-admin has many tenants, and this page has no tenant
+                // A super-admin has many accounts, and this page has no account
                 // picker — editing "the" tenancy type here would silently pick
-                // one of them. Send them to the tenant they mean instead.
+                // one of them. Send them to the account they mean instead.
                 <p className="text-sm text-text-muted">
-                  Tenancy type is set per tenant. Open the one you want from{" "}
+                  Tenancy type is set per account. Open the one you want from{" "}
                   <Link
-                    to="/tenants"
+                    to="/accounts"
                     className="font-medium text-accent-light underline-offset-2 hover:underline"
                   >
-                    Tenants
+                    Accounts
                   </Link>{" "}
                   to change it.
                 </p>
@@ -359,7 +359,7 @@ export default function SettingsPage() {
                 </div>
               ) : (
                 <>
-                  {!tenancy.tenant && (
+                  {!tenancy.account && (
                     <p className="mb-4 text-sm text-text-muted">
                       You haven't created a product yet. Your choice is saved and
                       applied to the first one you create.
@@ -419,8 +419,8 @@ export default function SettingsPage() {
                   <Status state={tenancyStatus} />
 
                   <p className="mt-4 text-xs text-text-dim">
-                    Switching to Single Tenant is blocked while you still have active
-                    tenants, since their widgets would stop working. Deactivate them
+                    Switching to Single Account is blocked while you still have active
+                    accounts, since their widgets would stop working. Deactivate them
                     first.
                   </p>
                 </>
@@ -452,7 +452,7 @@ export default function SettingsPage() {
                           </>
                         ) : (
                           <>
-                            <UserIcon size={11} /> Tenant admin
+                            <UserIcon size={11} /> Account admin
                           </>
                         )}
                       </Badge>
@@ -478,15 +478,15 @@ export default function SettingsPage() {
                   <InfoRow
                     label="Product"
                     value={
-                      tenancy.tenant ? (
+                      tenancy.account ? (
                         <Link
-                          to={`/tenants/${tenancy.tenant.id}`}
+                          to={`/accounts/${tenancy.account.id}`}
                           className="font-medium text-accent-light underline-offset-2 hover:underline"
                         >
-                          {tenancy.tenant.name}
+                          {tenancy.account.name}
                         </Link>
                       ) : isSuperAdmin ? (
-                        "All tenants"
+                        "All accounts"
                       ) : (
                         <span className="text-text-dim">None yet</span>
                       )

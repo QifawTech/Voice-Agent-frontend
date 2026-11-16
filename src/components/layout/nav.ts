@@ -30,7 +30,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Overview",
     links: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/tenants", label: "Tenants", icon: Building2 },
+      { to: "/accounts", label: "Accounts", icon: Building2 },
     ],
   },
   {
@@ -54,6 +54,6 @@ export function titleFor(pathname: string): string {
     const hit = section.links.find((l) => l.to === pathname);
     if (hit) return hit.label;
   }
-  if (pathname.startsWith("/tenants/")) return "Tenant detail";
+  if (pathname.startsWith("/accounts/")) return "Account detail";
   return "Console";
 }

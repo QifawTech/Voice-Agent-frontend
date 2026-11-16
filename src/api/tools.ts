@@ -12,24 +12,24 @@ import type {
 // ---------------------------------------------------------------------------
 // Tools
 //
-// The function tools a tenant's voice agent can call. Unlike sub-tenants,
-// these are ours to create and delete: the tenant authors them here, and the
+// The function tools a account's voice agent can call. Unlike sub-tenants,
+// these are ours to create and delete: the account authors them here, and the
 // agent picks up a change on its next call.
 // ---------------------------------------------------------------------------
 
-export async function listTools(tenantId: string): Promise<ToolListResponse> {
+export async function listTools(accountId: string): Promise<ToolListResponse> {
   const { data } = await client.get<ToolListResponse>(
-    `/api/v1/tenants/${tenantId}/tools`,
+    `/api/v1/accounts/${accountId}/tools`,
   );
   return data;
 }
 
 export async function createTool(
-  tenantId: string,
+  accountId: string,
   payload: ToolCreate,
 ): Promise<Tool> {
   const { data } = await client.post<Tool>(
-    `/api/v1/tenants/${tenantId}/tools`,
+    `/api/v1/accounts/${accountId}/tools`,
     payload,
   );
   return data;
@@ -37,43 +37,43 @@ export async function createTool(
 
 /** Partial update — only the fields present in `payload` change. */
 export async function updateTool(
-  tenantId: string,
+  accountId: string,
   toolId: string,
   payload: ToolUpdate,
 ): Promise<Tool> {
   const { data } = await client.put<Tool>(
-    `/api/v1/tenants/${tenantId}/tools/${toolId}`,
+    `/api/v1/accounts/${accountId}/tools/${toolId}`,
     payload,
   );
   return data;
 }
 
 export async function deleteTool(
-  tenantId: string,
+  accountId: string,
   toolId: string,
 ): Promise<void> {
-  await client.delete(`/api/v1/tenants/${tenantId}/tools/${toolId}`);
+  await client.delete(`/api/v1/accounts/${accountId}/tools/${toolId}`);
 }
 
 /** Discard edits to a built-in tool and restore its shipped definition. */
 export async function resetTool(
-  tenantId: string,
+  accountId: string,
   toolId: string,
 ): Promise<Tool> {
   const { data } = await client.post<Tool>(
-    `/api/v1/tenants/${tenantId}/tools/${toolId}/reset`,
+    `/api/v1/accounts/${accountId}/tools/${toolId}/reset`,
   );
   return data;
 }
 
 // ---- Presets ----
 
-/** The standard restaurant tools, and which this tenant already has. */
+/** The standard restaurant tools, and which this account already has. */
 export async function listToolPresets(
-  tenantId: string,
+  accountId: string,
 ): Promise<ToolPresetListResponse> {
   const { data } = await client.get<ToolPresetListResponse>(
-    `/api/v1/tenants/${tenantId}/tools/presets`,
+    `/api/v1/accounts/${accountId}/tools/presets`,
   );
   return data;
 }
@@ -83,11 +83,11 @@ export async function listToolPresets(
  * Already-installed tools are left untouched — this never overwrites an edit.
  */
 export async function installToolPresets(
-  tenantId: string,
+  accountId: string,
   names?: string[],
 ): Promise<ToolListResponse> {
   const { data } = await client.post<ToolListResponse>(
-    `/api/v1/tenants/${tenantId}/tools/install-presets`,
+    `/api/v1/accounts/${accountId}/tools/install-presets`,
     { names: names ?? null },
   );
   return data;
@@ -96,17 +96,17 @@ export async function installToolPresets(
 // ---- Test ----
 
 /**
- * Run a tool against the tenant's real API, as the agent would.
+ * Run a tool against the account's real API, as the agent would.
  *
  * This is a live call, not a dry run: testing create_order places an order.
  */
 export async function testTool(
-  tenantId: string,
+  accountId: string,
   toolId: string,
   payload: ToolTestRequest,
 ): Promise<ToolTestResponse> {
   const { data } = await client.post<ToolTestResponse>(
-    `/api/v1/tenants/${tenantId}/tools/${toolId}/test`,
+    `/api/v1/accounts/${accountId}/tools/${toolId}/test`,
     payload,
   );
   return data;

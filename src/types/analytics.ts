@@ -1,5 +1,5 @@
 export interface AnalyticsOverview {
-  tenant_id: string;
+  account_id: string;
   restaurant_id: string | null;
   period_start: string;
   period_end: string;
@@ -14,7 +14,7 @@ export interface AnalyticsOverview {
 
 export interface DailyAnalytics {
   id: string;
-  tenant_id: string;
+  account_id: string;
   restaurant_id: string | null;
   date: string;
   total_conversations: number;
@@ -28,7 +28,7 @@ export interface DailyAnalytics {
 
 export interface ConversationLog {
   id: string;
-  tenant_id: string;
+  account_id: string;
   restaurant_id: string | null;
   session_id: string;
   messages: unknown[] | null;
@@ -42,7 +42,7 @@ export interface ConversationLog {
 
 export interface OrderEvent {
   id: string;
-  tenant_id: string;
+  account_id: string;
   restaurant_id: string | null;
   session_id: string;
   external_order_id: string;

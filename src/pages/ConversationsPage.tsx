@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useState } from "react";
 import { MessageSquare, Clock, ChevronRight, Inbox } from "lucide-react";
 import { listConversations } from "@/api/analytics";
-import { listTenants } from "@/api/tenants";
+import { listAccounts } from "@/api/accounts";
 import { useAuthStore } from "@/stores/authStore";
 import type { ConversationLog } from "@/types/analytics";
-import type { Tenant } from "@/types/tenant";
+import type { Account } from "@/types/account";
 import PageHeader from "@/components/shared/PageHeader";
 import Badge, { toneFor } from "@/components/shared/Badge";
 import Pagination from "@/components/shared/Pagination";
@@ -28,8 +28,8 @@ export default function ConversationsPage() {
   const [total, setTotal] = useState(0);
   const [outcome, setOutcome] = useState("");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
-  const [selectedTenantId, setSelectedTenantId] = useState("");
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [selectedAccountId, setSelectedAccountId] = useState("");
   const limit = 20;
 
   const isSuperAdmin = user?.role === "super_admin";
@@ -37,31 +37,31 @@ export default function ConversationsPage() {
   useEffect(() => {
     if (!user) return;
     if (isSuperAdmin) {
-      listTenants(1, 100)
+      listAccounts(1, 100)
         .then((res) => {
-          setTenants(res.tenants);
-          if (res.tenants.length > 0) setSelectedTenantId(res.tenants[0].id);
+          setAccounts(res.accounts);
+          if (res.accounts.length > 0) setSelectedAccountId(res.accounts[0].id);
           else setLoading(false);
         })
         .catch(() => setLoading(false));
-    } else if (user.tenant_id) {
-      setSelectedTenantId(user.tenant_id);
+    } else if (user.account_id) {
+      setSelectedAccountId(user.account_id);
     } else {
       setLoading(false);
     }
   }, [user, isSuperAdmin]);
 
   useEffect(() => {
-    if (!selectedTenantId) return;
+    if (!selectedAccountId) return;
     setLoading(true);
-    listConversations(selectedTenantId, page, limit, outcome || undefined)
+    listConversations(selectedAccountId, page, limit, outcome || undefined)
       .then((res) => {
         setConversations(res.conversations ?? []);
         setTotal(res.total ?? 0);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [selectedTenantId, page, outcome]);
+  }, [selectedAccountId, page, outcome]);
 
   const totalPages = Math.ceil(total / limit);
 
@@ -72,17 +72,17 @@ export default function ConversationsPage() {
         subtitle={`${total.toLocaleString("en-IN")} ${total === 1 ? "session" : "sessions"} logged`}
         actions={
           <>
-            {isSuperAdmin && tenants.length > 0 && (
+            {isSuperAdmin && accounts.length > 0 && (
               <select
-                value={selectedTenantId}
+                value={selectedAccountId}
                 onChange={(e) => {
-                  setSelectedTenantId(e.target.value);
+                  setSelectedAccountId(e.target.value);
                   setPage(1);
                 }}
                 aria-label="Select workspace"
                 className="h-9 text-sm"
               >
-                {tenants.map((t) => (
+                {accounts.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
                   </option>

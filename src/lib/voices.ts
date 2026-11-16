@@ -78,7 +78,7 @@ export const VOICES_BY_LANGUAGE: Record<string, Voice[]> = {
   tamil: TAMIL_VOICES,
 };
 
-/** The voice shown by default for a language before the tenant picks one. */
+/** The voice shown by default for a language before the account picks one. */
 export const DEFAULT_VOICE_BY_LANGUAGE: Record<string, string> = {
   english: "aura-asteria-en",
   tamil: "shreya",

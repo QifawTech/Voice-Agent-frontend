@@ -6,14 +6,14 @@
  * to call it. The second half is the HTTP recipe: templates whose
  * {placeholders} are filled from the arguments the model produced.
  *
- * `path_template` is always relative and is appended to the tenant's
+ * `path_template` is always relative and is appended to the account's
  * api_base_url, so a tool cannot point at another host. The backend rejects an
  * absolute URL, a "..", and any placeholder that is not a declared parameter.
  */
 export interface Tool {
   id: string;
-  tenant_id: string;
-  /** The function name the model emits. Lowercase snake_case, unique per tenant. */
+  account_id: string;
+  /** The function name the model emits. Lowercase snake_case, unique per account. */
   name: string;
   /** Human label for the dashboard. Falls back to a prettified `name`. */
   display_name: string | null;
@@ -22,7 +22,7 @@ export interface Tool {
   /** JSON Schema for the arguments the model should supply. */
   parameters: JsonSchemaObject;
   http_method: HttpMethod;
-  /** Relative to the tenant's API base URL, e.g. "/voice-agent/orders/{order_id}". */
+  /** Relative to the account's API base URL, e.g. "/voice-agent/orders/{order_id}". */
   path_template: string;
   query_template: Record<string, unknown> | null;
   body_template: Record<string, unknown> | null;
@@ -93,13 +93,13 @@ export interface ToolListResponse {
   total: number;
   enabled: number;
   /**
-   * This tenant has no tools of its own, so the agent is running on the
+   * This account has no tools of its own, so the agent is running on the
    * built-in restaurant set. Shown as a prompt to install them properly.
    */
   using_preset_fallback: boolean;
 }
 
-/** A built-in tool on offer, and whether this tenant already has it. */
+/** A built-in tool on offer, and whether this account already has it. */
 export interface ToolPreset {
   name: string;
   display_name: string | null;

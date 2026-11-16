@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus, Building2, ChevronRight, Link2, X } from "lucide-react";
-import { listTenants, createTenant } from "@/api/tenants";
+import { listAccounts, createAccount } from "@/api/accounts";
 import { clearPendingTenancy, takePendingTenancy } from "@/hooks/useTenancy";
-import type { Tenant, TenantCreate } from "@/types/tenant";
+import type { Account, AccountCreate } from "@/types/account";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
 import Badge from "@/components/shared/Badge";
@@ -21,40 +21,40 @@ function errorText(e: unknown, fallback: string): string {
   return typeof detail === "string" ? detail : fallback;
 }
 
-export default function TenantsPage() {
+export default function AccountsPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
-  const [tenants, setTenants] = useState<Tenant[]>([]);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState<TenantCreate>({ name: "", slug: "", platform: "standalone" });
+  const [form, setForm] = useState<AccountCreate>({ name: "", slug: "", platform: "standalone" });
   const [error, setError] = useState("");
 
   const isSuperAdmin = user?.role === "super_admin";
 
-  // One account, one tenant. A multi-tenant product's businesses are
-  // sub-tenants, synced from the customer's own API on the tenant detail page —
-  // never created here. So once a tenant exists this page is read-only. The
-  // backend refuses a second tenant with 409 regardless; this just keeps the UI
+  // One admin, one account. A multi-tenant product's businesses are
+  // sub-tenants, synced from the customer's own API on the account detail page —
+  // never created here. So once a account exists this page is read-only. The
+  // backend refuses a second account with 409 regardless; this just keeps the UI
   // from offering something that cannot succeed.
   //
-  // Super-admins are the exception, and must stay one: they see every tenant on
+  // Super-admins are the exception, and must stay one: they see every account on
   // this page, so a count-based gate would hide the button from the only people
-  // who legitimately create tenants for customers. This mirrors the exemption in
-  // TenantService.create_tenant — if one side changes, change both.
-  const canCreate = !loading && (isSuperAdmin || tenants.length === 0);
+  // who legitimately create accounts for customers. This mirrors the exemption in
+  // AccountService.create_account — if one side changes, change both.
+  const canCreate = !loading && (isSuperAdmin || accounts.length === 0);
 
   useEffect(() => {
-    loadTenants();
+    loadAccounts();
   }, []);
 
-  async function loadTenants() {
+  async function loadAccounts() {
     try {
-      const res = await listTenants();
-      setTenants(res.tenants ?? []);
+      const res = await listAccounts();
+      setAccounts(res.accounts ?? []);
     } catch {
-      setError("Failed to load tenants.");
+      setError("Failed to load accounts.");
     } finally {
       setLoading(false);
     }
@@ -65,17 +65,17 @@ export default function TenantsPage() {
     setCreating(true);
     setError("");
     try {
-      // If they answered the single/multi prompt before having a tenant, that
-      // answer was parked locally — apply it to the tenant they just made.
+      // If they answered the single/multi prompt before having a account, that
+      // answer was parked locally — apply it to the account they just made.
       const pending = takePendingTenancy();
-      await createTenant(pending ? { ...form, tenancy_type: pending } : form);
+      await createAccount(pending ? { ...form, tenancy_type: pending } : form);
       if (pending) clearPendingTenancy();
       setShowCreate(false);
       setForm({ name: "", slug: "", platform: "standalone" });
-      await loadTenants();
+      await loadAccounts();
     } catch (e) {
       setError(
-        errorText(e, "Couldn't create the tenant. That slug may already be taken."),
+        errorText(e, "Couldn't create the account. That slug may already be taken."),
       );
     } finally {
       setCreating(false);
@@ -85,17 +85,17 @@ export default function TenantsPage() {
   return (
     <div className="animate-fade-up space-y-6">
       <PageHeader
-        title="Tenants"
+        title="Accounts"
         subtitle={
           loading
             ? "Loading…"
-            : `${tenants.length} ${tenants.length === 1 ? "tenant" : "tenants"}`
+            : `${accounts.length} ${accounts.length === 1 ? "account" : "accounts"}`
         }
         actions={
           canCreate &&
           !showCreate && (
             <Button variant="primary" icon={<Plus size={15} />} onClick={() => setShowCreate(true)}>
-              Add tenant
+              Add account
             </Button>
           )
         }
@@ -110,7 +110,7 @@ export default function TenantsPage() {
       {showCreate && canCreate && (
         <Card>
           <CardHeader
-            title="Create a tenant"
+            title="Create a account"
             subtitle="This is your account. The slug becomes its public identifier."
             action={
               <button
@@ -170,7 +170,7 @@ export default function TenantsPage() {
 
               <div className="flex gap-2 sm:col-span-3">
                 <Button type="submit" variant="primary" loading={creating}>
-                  Create tenant
+                  Create account
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => setShowCreate(false)}>
                   Cancel
@@ -195,29 +195,29 @@ export default function TenantsPage() {
             </div>
           ))}
         </div>
-      ) : tenants.length === 0 ? (
+      ) : accounts.length === 0 ? (
         <EmptyState
           icon={<Building2 size={24} />}
-          title="No tenant yet"
-          description="A tenant is your account — the product everything else hangs off. Create it to connect your API and configure the voice agent. If your product serves multiple businesses, you'll sync those as sub-tenants afterwards."
+          title="No account yet"
+          description="A account is your account — the product everything else hangs off. Create it to connect your API and configure the voice agent. If your product serves multiple businesses, you'll sync those as sub-tenants afterwards."
           action={
             canCreate && (
               <Button variant="primary" icon={<Plus size={15} />} onClick={() => setShowCreate(true)}>
-                Create your tenant
+                Create your account
               </Button>
             )
           }
         />
       ) : (
         <div className="grid gap-3">
-          {tenants.map((t) => (
+          {accounts.map((t) => (
             <Card
               key={t.id}
               interactive
               className="group px-5 py-4"
             >
               <div
-                onClick={() => navigate(`/tenants/${t.id}`)}
+                onClick={() => navigate(`/accounts/${t.id}`)}
                 className="flex items-center gap-4"
               >
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent/10 text-sm font-semibold text-accent-light">
@@ -255,8 +255,8 @@ export default function TenantsPage() {
 
           {!isSuperAdmin && (
             <p className="px-1 text-xs leading-relaxed text-text-dim">
-              One account has one tenant. If your product serves multiple
-              businesses, open the tenant above and sync them as sub-tenants
+              One account has one account. If your product serves multiple
+              businesses, open the account above and sync them as sub-tenants
               from your own API — they aren't created here.
             </p>
           )}

@@ -3,7 +3,7 @@ import { API_BASE_URL } from "@/lib/constants";
 import type { LiveKitTokenRequest, LiveKitTokenResponse } from "@/types/voice";
 
 export async function getLiveKitToken(
-  tenantId: string,
+  accountId: string,
   apiKey: string,
   payload: LiveKitTokenRequest,
 ): Promise<LiveKitTokenResponse> {
@@ -13,7 +13,7 @@ export async function getLiveKitToken(
     {
       headers: {
         "Content-Type": "application/json",
-        "X-Tenant-ID": tenantId,
+        "X-Tenant-ID": accountId,
         "X-API-Key": apiKey,
       },
     },

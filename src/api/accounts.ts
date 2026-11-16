@@ -1,49 +1,49 @@
 import client from "./client";
 import type {
-  Tenant,
-  TenantCreate,
-  TenantUpdate,
-  TenantListResponse,
+  Account,
+  AccountCreate,
+  AccountUpdate,
+  AccountListResponse,
   SubTenant,
   SubTenantUpdate,
   SubTenantListResponse,
   SubTenantSyncResponse,
-} from "@/types/tenant";
+} from "@/types/account";
 
-export async function listTenants(page = 1, pageSize = 20): Promise<TenantListResponse> {
-  const { data } = await client.get<TenantListResponse>("/api/v1/tenants", {
+export async function listAccounts(page = 1, pageSize = 20): Promise<AccountListResponse> {
+  const { data } = await client.get<AccountListResponse>("/api/v1/accounts", {
     params: { page, page_size: pageSize },
   });
   return data;
 }
 
-export async function getTenant(id: string): Promise<Tenant> {
-  const { data } = await client.get<Tenant>(`/api/v1/tenants/${id}`);
+export async function getAccount(id: string): Promise<Account> {
+  const { data } = await client.get<Account>(`/api/v1/accounts/${id}`);
   return data;
 }
 
-export async function createTenant(payload: TenantCreate): Promise<Tenant> {
-  const { data } = await client.post<Tenant>("/api/v1/tenants", payload);
+export async function createAccount(payload: AccountCreate): Promise<Account> {
+  const { data } = await client.post<Account>("/api/v1/accounts", payload);
   return data;
 }
 
-export async function updateTenant(id: string, payload: TenantUpdate): Promise<Tenant> {
-  const { data } = await client.put<Tenant>(`/api/v1/tenants/${id}`, payload);
+export async function updateAccount(id: string, payload: AccountUpdate): Promise<Account> {
+  const { data } = await client.put<Account>(`/api/v1/accounts/${id}`, payload);
   return data;
 }
 
-export async function regenerateKey(id: string): Promise<Tenant> {
-  const { data } = await client.post<Tenant>(`/api/v1/tenants/${id}/regenerate-key`);
+export async function regenerateKey(id: string): Promise<Account> {
+  const { data } = await client.post<Account>(`/api/v1/accounts/${id}/regenerate-key`);
   return data;
 }
 
 export async function testConnection(id: string): Promise<{ success: boolean; response_time_ms?: number; error?: string }> {
-  const { data } = await client.post(`/api/v1/tenants/${id}/test-connection`);
+  const { data } = await client.post(`/api/v1/accounts/${id}/test-connection`);
   return data;
 }
 
 export async function getEmbedCode(id: string): Promise<{ embed_code: string; api_key: string }> {
-  const { data } = await client.get(`/api/v1/tenants/${id}/embed-code`);
+  const { data } = await client.get(`/api/v1/accounts/${id}/embed-code`);
   return data;
 }
 
@@ -57,27 +57,27 @@ export async function getEmbedCode(id: string): Promise<{ embed_code: string; ap
 // ---------------------------------------------------------------------------
 
 /** Pull the sub-tenant list from the customer's API and reconcile it. */
-export async function syncSubTenants(tenantId: string): Promise<SubTenantSyncResponse> {
+export async function syncSubTenants(accountId: string): Promise<SubTenantSyncResponse> {
   const { data } = await client.post<SubTenantSyncResponse>(
-    `/api/v1/tenants/${tenantId}/sub-tenants/sync`,
+    `/api/v1/accounts/${accountId}/sub-tenants/sync`,
   );
   return data;
 }
 
 /** Call their listing endpoint and report what came back. Writes nothing. */
-export async function testListingEndpoint(tenantId: string): Promise<SubTenantSyncResponse> {
+export async function testListingEndpoint(accountId: string): Promise<SubTenantSyncResponse> {
   const { data } = await client.post<SubTenantSyncResponse>(
-    `/api/v1/tenants/${tenantId}/sub-tenants/test-endpoint`,
+    `/api/v1/accounts/${accountId}/sub-tenants/test-endpoint`,
   );
   return data;
 }
 
 export async function listSubTenants(
-  tenantId: string,
+  accountId: string,
   includeInactive = true,
 ): Promise<SubTenantListResponse> {
   const { data } = await client.get<SubTenantListResponse>(
-    `/api/v1/tenants/${tenantId}/sub-tenants`,
+    `/api/v1/accounts/${accountId}/sub-tenants`,
     { params: { include_inactive: includeInactive } },
   );
   return data;
@@ -85,23 +85,23 @@ export async function listSubTenants(
 
 /** Update display overrides. name and slug cannot be changed here. */
 export async function updateSubTenantOverrides(
-  tenantId: string,
+  accountId: string,
   subTenantId: string,
   payload: SubTenantUpdate,
 ): Promise<SubTenant> {
   const { data } = await client.put<SubTenant>(
-    `/api/v1/tenants/${tenantId}/sub-tenants/${subTenantId}`,
+    `/api/v1/accounts/${accountId}/sub-tenants/${subTenantId}`,
     payload,
   );
   return data;
 }
 
 export async function getSubTenantEmbedCode(
-  tenantId: string,
+  accountId: string,
   subTenantId: string,
 ): Promise<{ embed_code: string; api_key: string; sub_tenant_slug: string }> {
   const { data } = await client.get(
-    `/api/v1/tenants/${tenantId}/sub-tenants/${subTenantId}/embed-code`,
+    `/api/v1/accounts/${accountId}/sub-tenants/${subTenantId}/embed-code`,
   );
   return data;
 }
