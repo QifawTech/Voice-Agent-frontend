@@ -9,6 +9,8 @@ import {
   MonitorSmartphone,
   BellRing,
   Users,
+  IndianRupee,
+  FileText,
   type LucideIcon,
 } from "lucide-react";
 import type { AgentType } from "@/types/reminder";
@@ -77,7 +79,24 @@ export function navFor(
     ];
   }
 
-  // restaurant, and vasool until it exists.
+  if (agentType === "vasool") {
+    return [
+      {
+        label: "Money",
+        links: [
+          { to: `${base}/outstanding`, label: "Outstanding", icon: IndianRupee },
+          { to: `${base}/invoices`, label: "Invoices", icon: FileText },
+          { to: `${base}/customers`, label: "Customers", icon: Users },
+        ],
+      },
+      {
+        label: "Account",
+        links: [{ to: "/settings", label: "Settings", icon: Settings }],
+      },
+    ];
+  }
+
+  // restaurant only, now that vasool has its own.
   //
   // Every link here stays inside /a/<slug>. A flat /orders would still render
   // the right page, but the URL would carry no slug, so the layout would read
@@ -121,6 +140,9 @@ export function titleFor(pathname: string): string {
     if (tail === "reminders/new") return "New reminder";
     if (tail.startsWith("reminders/")) return "Edit reminder";
     if (tail === "people") return "People";
+    if (tail === "outstanding") return "Outstanding";
+    if (tail === "invoices") return "Invoices";
+    if (tail === "customers") return "Customers";
     if (tail === "dashboard") return "Dashboard";
     if (tail === "conversations") return "Conversations";
     if (tail === "orders") return "Orders";

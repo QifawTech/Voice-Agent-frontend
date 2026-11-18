@@ -16,6 +16,9 @@ import AgentPickerPage from "@/pages/AgentPickerPage";
 import RemindersAgendaPage from "@/pages/RemindersAgendaPage";
 import ReminderFormPage from "@/pages/ReminderFormPage";
 import PeoplePage from "@/pages/PeoplePage";
+import OutstandingPage from "@/pages/OutstandingPage";
+import CustomersPage from "@/pages/CustomersPage";
+import InvoicesPage from "@/pages/InvoicesPage";
 
 export default function App() {
   return (
@@ -55,6 +58,12 @@ export default function App() {
           <Route path="reminders/new" element={<ReminderFormPage />} />
           <Route path="reminders/:reminderId" element={<ReminderFormPage />} />
           <Route path="people" element={<PeoplePage />} />
+
+          {/* Vasool */}
+          <Route path="outstanding" element={<OutstandingPage />} />
+          <Route path="invoices" element={<InvoicesPage />} />
+          <Route path="invoices/new" element={<InvoicesPage />} />
+          <Route path="customers" element={<CustomersPage />} />
 
           {/*
             The restaurant pages, same components as the flat routes above.

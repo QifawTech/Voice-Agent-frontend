@@ -19,8 +19,9 @@ import type { AgentType } from "@/types/reminder";
  * with it, by marking each row Incoming or Outgoing and showing a real line
  * the agent would actually say.
  *
- * Only the two that work are listed. A greyed-out "coming soon" row costs
- * more trust than it buys, so Vasool appears here on the day it exists.
+ * Only the types that work are listed. A greyed-out "coming soon" row costs
+ * more trust than it buys, which is why Vasool was absent until phase 5 and
+ * appears here now that it exists.
  */
 
 interface Choice {
@@ -53,6 +54,15 @@ const CHOICES: Choice[] = [
     line: "Your electricity bill is due on the 5th. Shall I remind you again?",
     defaultName: "My reminders",
   },
+  {
+    type: "vasool",
+    direction: "Outgoing",
+    title: "Payment reminders",
+    does: "Calls your customers",
+    detail: "Chases unpaid invoices for you",
+    line: "Your October bill is ₹4,500 and it was due on the 5th.",
+    defaultName: "Payment reminders",
+  },
 ];
 
 export default function AgentPickerPage() {
@@ -75,11 +85,16 @@ export default function AgentPickerPage() {
         name: agentName.trim() || choice.defaultName,
       });
       addAgent(agent);
-      navigate(
-        agent.type === "nudge"
-          ? `/a/${agent.slug}/reminders`
-          : `/a/${agent.slug}/dashboard`,
-      );
+      // Land on the page that answers the question each agent exists for.
+      // A restaurant owner wants today's numbers; someone who just made a
+      // reminders agent wants the agenda; a business chasing money wants to
+      // see the pile of it.
+      const landing: Record<string, string> = {
+        nudge: "reminders",
+        vasool: "outstanding",
+        restaurant: "dashboard",
+      };
+      navigate(`/a/${agent.slug}/${landing[agent.type] ?? "dashboard"}`);
     } catch (err) {
       setSaving(false);
       if (axios.isAxiosError(err) && err.response?.data?.detail) {
@@ -231,8 +246,9 @@ export default function AgentPickerPage() {
       </div>
 
       <p className="text-sm text-text-dim">
-        Payment reminders are not built yet. They will appear here when they
-        are, rather than sitting greyed out in the meantime.
+        One account can run all three. A restaurant owner who also wants his
+        own bill reminders, and who is owed money by three suppliers, needs
+        one login and three agents — not three products.
       </p>
     </div>
   );
