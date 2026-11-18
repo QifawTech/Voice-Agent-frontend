@@ -6,7 +6,8 @@ import Button from "@/components/shared/Button";
 import Badge from "@/components/shared/Badge";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
-import { listAgents, listPeople } from "@/api/reminders";
+import { listAgents, listPeople, updatePerson } from "@/api/reminders";
+import { LANGUAGES, spokenLanguage } from "@/lib/constants";
 import type { Person } from "@/types/reminder";
 
 /**
@@ -20,11 +21,18 @@ import type { Person } from "@/types/reminder";
  * business owner can re-enable someone who said STOP, the platform's sending
  * number gets reported, and that takes down every other account on it — not
  * just theirs. The server has no route that undoes it either.
+ *
+ * Language is editable here, and this is the only place it can be changed.
+ * Everyone created before the picker existed is stored as "en", so without
+ * this the one thing the product is for — a Tamil voice at 21:00 — would need
+ * a hand-written PATCH for every person already on the roster.
  */
 export default function PeoplePage() {
   const { slug } = useParams<{ slug: string }>();
+  const [agentId, setAgentId] = useState<string | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -38,7 +46,10 @@ export default function PeoplePage() {
           return;
         }
         const roster = await listPeople(agent.id);
-        if (!cancelled) setPeople(roster);
+        if (!cancelled) {
+          setAgentId(agent.id);
+          setPeople(roster);
+        }
       } catch {
         if (!cancelled) setError("Could not load the people on this agent.");
       } finally {
@@ -50,6 +61,20 @@ export default function PeoplePage() {
       cancelled = true;
     };
   }, [slug]);
+
+  async function changeLanguage(person: Person, language: string) {
+    if (!agentId) return;
+    setSavingId(person.id);
+    setError(null);
+    try {
+      const saved = await updatePerson(agentId, person.id, { language });
+      setPeople((list) => list.map((p) => (p.id === saved.id ? saved : p)));
+    } catch {
+      setError(`Could not change the language for ${person.name}.`);
+    } finally {
+      setSavingId(null);
+    }
+  }
 
   if (loading) return <LoadingSpinner />;
 
@@ -113,8 +138,24 @@ export default function PeoplePage() {
                   </p>
                 </div>
 
-                <div className="shrink-0 text-xs text-text-dim">
-                  {person.language.toUpperCase()} · {person.timezone}
+                <div className="flex shrink-0 items-center gap-2">
+                  <select
+                    aria-label={`Language for ${person.name}`}
+                    value={spokenLanguage(person.language)}
+                    // Nothing will ever be spoken to someone who opted out, in
+                    // any language. Leaving this editable invites the owner to
+                    // fiddle with a setting that cannot have an effect.
+                    disabled={savingId === person.id || person.opted_out_at !== null}
+                    onChange={(e) => void changeLanguage(person, e.target.value)}
+                    className="rounded-ctl border border-border bg-bg-card px-2 py-1 text-xs text-text outline-none focus:border-accent disabled:opacity-50"
+                  >
+                    {LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.name}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-xs text-text-dim">{person.timezone}</span>
                 </div>
 
                 <div className="shrink-0 text-xs text-text-dim">
@@ -133,6 +174,15 @@ export default function PeoplePage() {
             ))}
           </ul>
         </div>
+      )}
+
+      {people.length > 0 && (
+        <p className="text-sm text-text-dim">
+          Language changes what a call says, not what an email says — reminder
+          emails are English for now. Anyone added before this picker existed
+          reads as English here, which is what they would have been spoken to
+          in anyway.
+        </p>
       )}
 
       {people.some((p) => p.opted_out_at) && (

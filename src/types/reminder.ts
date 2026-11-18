@@ -234,15 +234,32 @@ export interface Agenda {
   total: number;
 }
 
+export type DeliveryStatus =
+  /** The channel took it. For a call that means a human answered. */
+  | "sent"
+  /** The provider or the network rejected it. `error` says what happened. */
+  | "failed"
+  /** Never attempted — channel not configured, or no address for it. */
+  | "skipped";
+
+/**
+ * One attempt on one channel.
+ *
+ * These fields are exactly what `GET /occurrences/{id}/deliveries` returns,
+ * which is less than the table holds: no row id and no occurrence_id, because
+ * the log is only ever read as a list belonging to one occurrence. Do not add
+ * them back here without the route sending them — a `key={d.id}` over
+ * undefined ids silently collapses the list to one row.
+ */
 export interface Delivery {
-  id: string;
-  occurrence_id: string;
   channel: string;
   provider: string | null;
-  provider_message_id: string | null;
+  status: DeliveryStatus;
   recipient: string | null;
-  status: string;
+  provider_message_id: string | null;
+  /** Already a sentence about the phone, not a SIP code. Print it as-is. */
   error: string | null;
   cost: number | null;
+  attempt_no: number | null;
   created_at: string;
 }

@@ -1,13 +1,32 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { BellRing, Check, Clock, Plus, AlertTriangle } from "lucide-react";
+import {
+  BellRing,
+  Check,
+  Clock,
+  Plus,
+  AlertTriangle,
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
 import Badge from "@/components/shared/Badge";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
-import { getAgenda, listAgents, markDone, snooze } from "@/api/reminders";
-import type { Agenda, AgendaItem, OccurrenceStatus } from "@/types/reminder";
+import {
+  getAgenda,
+  getDeliveries,
+  listAgents,
+  markDone,
+  snooze,
+} from "@/api/reminders";
+import type {
+  Agenda,
+  AgendaItem,
+  Delivery,
+  OccurrenceStatus,
+} from "@/types/reminder";
 
 /**
  * What is coming, and what was missed.
@@ -86,6 +105,118 @@ function statusWord(status: OccurrenceStatus): string {
   }
 }
 
+/**
+ * The one word on the badge for an attempt.
+ *
+ * "sent" means something different per channel and the difference matters: a
+ * mail server accepting an email is not a person hearing anything, whereas a
+ * call is only ever recorded as sent once a human has picked up. Saying
+ * "answered" for one and "delivered" for the other is the honest version.
+ *
+ * The reason an attempt failed never goes in here. Badge title-cases what it
+ * is given, which is right for one status word and wrong for a sentence —
+ * "The line was busy." came out as "The Line Was Busy." So the badge gets the
+ * word and the sentence is printed beside it as ordinary text.
+ */
+function attemptLabel(d: Delivery): string {
+  if (d.status === "sent") {
+    return d.channel === "call" ? "answered" : "delivered";
+  }
+  return d.status === "skipped" ? "not tried" : "failed";
+}
+
+function attemptTone(status: Delivery["status"]) {
+  if (status === "sent") return "success" as const;
+  if (status === "failed") return "danger" as const;
+  return "neutral" as const;
+}
+
+/** created_at carries a timezone, unlike local_due_at, so convert it properly. */
+function attemptTime(iso: string): string {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime())
+    ? "--:--"
+    : at.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+/**
+ * Every channel tried for one occurrence, and what each one said.
+ *
+ * This is what makes "missed" honest. Without it the dashboard shows a red
+ * badge and no reason, so a son in Chennai cannot tell a phone that was
+ * switched off from a number typed in wrong from a platform that never had
+ * calling turned on in the first place — three different problems with three
+ * different fixes, and only one of them his.
+ */
+function Attempts({ occurrenceId }: { occurrenceId: string }) {
+  const [rows, setRows] = useState<Delivery[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function load() {
+      try {
+        const log = await getDeliveries(occurrenceId);
+        if (!cancelled) setRows(log);
+      } catch {
+        if (!cancelled) setFailed(true);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [occurrenceId]);
+
+  if (failed) {
+    return (
+      <p className="px-4 pb-3 text-xs text-danger">
+        Could not load what was tried.
+      </p>
+    );
+  }
+  if (rows === null) {
+    return <p className="px-4 pb-3 text-xs text-text-dim">Loading…</p>;
+  }
+  if (rows.length === 0) {
+    return (
+      <p className="px-4 pb-3 text-xs text-text-dim">
+        Nothing has been tried yet.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="space-y-1.5 border-t border-border bg-bg-hover/40 px-4 py-3">
+      {rows.map((d, i) => (
+        <li
+          key={`${d.channel}-${d.created_at}-${i}`}
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+        >
+          <span className="w-16 shrink-0 font-medium text-text-muted">
+            {d.channel}
+          </span>
+          <span className="w-12 shrink-0 tabular-nums text-text-dim">
+            {attemptTime(d.created_at)}
+          </span>
+          <Badge tone={attemptTone(d.status)}>{attemptLabel(d)}</Badge>
+          {d.recipient && (
+            <span className="truncate text-text-dim">{d.recipient}</span>
+          )}
+          {/* Already a sentence about the phone — "The line was busy." rather
+              than 486 — so it is printed exactly as the server wrote it. */}
+          {d.error && <span className="text-text-muted">{d.error}</span>}
+          {d.cost !== null && d.cost > 0 && (
+            <span className="ml-auto shrink-0 tabular-nums text-text-dim">
+              ₹{d.cost.toFixed(2)}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 interface RowProps {
   item: AgendaItem;
   busy: boolean;
@@ -97,9 +228,16 @@ interface RowProps {
 function Row({ item, busy, onDone, onSnooze, showDay }: RowProps) {
   const { occurrence } = item;
   const closed = ["done", "missed", "cancelled"].includes(occurrence.status);
+  const [open, setOpen] = useState(false);
+
+  // Nothing has been attempted on a reminder that is still only scheduled, so
+  // there is no log to offer and no empty panel to open.
+  const hasLog =
+    occurrence.status !== "scheduled" || occurrence.attempts_made > 0;
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+    <li>
+      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
       <div className="w-24 shrink-0 tabular-nums">
         <p className="text-sm font-semibold text-text">
           {timeOf(occurrence.local_due_at)}
@@ -127,28 +265,45 @@ function Row({ item, busy, onDone, onSnooze, showDay }: RowProps) {
         {statusWord(occurrence.status)}
       </Badge>
 
-      {!closed && (
-        <div className="flex shrink-0 gap-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={busy}
-            icon={<Check size={13} />}
-            onClick={() => onDone(occurrence.id)}
-          >
-            Done
-          </Button>
+      <div className="flex shrink-0 gap-2">
+        {!closed && (
+          <>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={busy}
+              icon={<Check size={13} />}
+              onClick={() => onDone(occurrence.id)}
+            >
+              Done
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              icon={<Clock size={13} />}
+              onClick={() => onSnooze(occurrence.id)}
+            >
+              Snooze
+            </Button>
+          </>
+        )}
+
+        {hasLog && (
           <Button
             size="sm"
             variant="ghost"
-            disabled={busy}
-            icon={<Clock size={13} />}
-            onClick={() => onSnooze(occurrence.id)}
+            aria-expanded={open}
+            icon={open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+            onClick={() => setOpen((v) => !v)}
           >
-            Snooze
+            {open ? "Hide" : "What was tried"}
           </Button>
-        </div>
-      )}
+        )}
+      </div>
+      </div>
+
+      {open && <Attempts occurrenceId={occurrence.id} />}
     </li>
   );
 }

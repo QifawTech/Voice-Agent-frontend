@@ -20,6 +20,7 @@ import {
   sendNow,
   updateReminder,
 } from "@/api/reminders";
+import { LANGUAGES } from "@/lib/constants";
 import type { Channel, Person, ReminderSaved } from "@/types/reminder";
 
 /**
@@ -83,6 +84,10 @@ export default function ReminderFormPage() {
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPhone, setNewPhone] = useState("");
+  // The language the call speaks. Defaulting this to English would quietly
+  // undo the point of the product: Amma's reminder has to arrive in Tamil, and
+  // nobody setting her up is going to think to go and change it afterwards.
+  const [newLanguage, setNewLanguage] = useState("english");
   const [consent, setConsent] = useState(false);
 
   useEffect(() => {
@@ -162,6 +167,7 @@ export default function ReminderFormPage() {
         name: newName,
         email: newEmail || null,
         phone: newPhone || null,
+        language: newLanguage,
         consent_confirmed: consent,
       });
       setPeople((list) => [...list, person]);
@@ -170,6 +176,7 @@ export default function ReminderFormPage() {
       setNewName("");
       setNewEmail("");
       setNewPhone("");
+      setNewLanguage("english");
       setConsent(false);
     } catch (err) {
       setError(describeError(err));
@@ -449,6 +456,25 @@ export default function ReminderFormPage() {
                     className={inputClass}
                     placeholder="+91 98410 00000"
                   />
+                </Field>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Language"
+                  hint="What the call speaks. Email is English either way."
+                >
+                  <select
+                    value={newLanguage}
+                    onChange={(e) => setNewLanguage(e.target.value)}
+                    className={inputClass}
+                  >
+                    {LANGUAGES.map((lang) => (
+                      <option key={lang.code} value={lang.code}>
+                        {lang.name}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
               </div>
 
