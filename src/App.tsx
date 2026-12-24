@@ -11,6 +11,7 @@ import ConversationsPage from "@/pages/ConversationsPage";
 import OrdersPage from "@/pages/OrdersPage";
 import VoiceTestPage from "@/pages/VoiceTestPage";
 import SettingsPage from "@/pages/SettingsPage";
+import PrivacyPolicyPage from "@/pages/PrivacyPolicyPage";
 
 export default function App() {
   return (
@@ -19,6 +20,10 @@ export default function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+
+        {/* Public: Meta checks this URL before approving WhatsApp. No login. */}
+        <Route path="/privacy" element={<PrivacyPolicyPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
 
         {/* Public: a developer with no account must be able to read the spec. */}
         <Route path="/guide/:token" element={<IntegrationGuidePage />} />

@@ -307,9 +307,10 @@ export default function LandingPage() {
             <AudioLines size={16} className="text-accent-light" />
             Voice Agent
           </div>
-          <p className="text-xs text-text-dim">
-            © {new Date().getFullYear()} Voice Agent · Voice ordering for restaurants
-          </p>
+          <div className="flex items-center gap-4 text-xs text-text-dim">
+            <Link to="/privacy" className="hover:text-text">Privacy Policy</Link>
+            <p>© {new Date().getFullYear()} Voice Agent · Voice ordering for restaurants</p>
+          </div>
         </div>
       </footer>
     </div>
