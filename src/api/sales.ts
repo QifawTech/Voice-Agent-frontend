@@ -1,5 +1,9 @@
 import client from "./client";
 import type {
+  Campaign,
+  CampaignAnalytics,
+  CampaignInput,
+  CampaignLink,
   ImportResult,
   Knowledge,
   Offer,
@@ -62,7 +66,15 @@ export async function listSalesMessages(
 /** A pretend customer's message, through the real pipeline. Nothing reaches WhatsApp. */
 export async function simulateSales(
   agentId: string,
-  body: { text?: string; button_id?: string; button_title?: string; customer: string; customer_name?: string },
+  body: {
+    text?: string;
+    button_id?: string;
+    button_title?: string;
+    customer: string;
+    customer_name?: string;
+    /** Pretend the customer came from a click-to-WhatsApp ad with this id. */
+    ad_id?: string;
+  },
 ): Promise<SimulateResult> {
   const { data } = await client.post<SimulateResult>(
     `/api/v1/agents/${agentId}/sales/simulate`,
@@ -128,4 +140,35 @@ export function errorText(e: unknown, fallback: string): string {
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
   return fallback;
+}
+
+// ---------------------------------------------------------------- phase 3: campaigns
+
+export const campaignsApi = {
+  list: async (agentId: string, params: { q?: string; state?: string; include_archived?: boolean } = {}) =>
+    (await client.get<Campaign[]>(`${base(agentId)}/campaigns`, { params })).data,
+  create: async (agentId: string, body: CampaignInput) =>
+    (await client.post<Campaign>(`${base(agentId)}/campaigns`, body)).data,
+  update: async (agentId: string, id: string, body: CampaignInput) =>
+    (await client.patch<Campaign>(`${base(agentId)}/campaigns/${id}`, body)).data,
+  archive: async (agentId: string, id: string) =>
+    (await client.post<Campaign>(`${base(agentId)}/campaigns/${id}/archive`)).data,
+  restore: async (agentId: string, id: string) =>
+    (await client.post<Campaign>(`${base(agentId)}/campaigns/${id}/restore`)).data,
+  remove: async (agentId: string, id: string): Promise<void> => {
+    await client.delete(`${base(agentId)}/campaigns/${id}`);
+  },
+  link: async (agentId: string, id: string) =>
+    (await client.get<CampaignLink>(`${base(agentId)}/campaigns/${id}/link`)).data,
+  analytics: async (agentId: string, params: { since?: string; until?: string } = {}) =>
+    (await client.get<CampaignAnalytics>(`${base(agentId)}/campaign-analytics`, { params })).data,
+};
+
+/** The campaign's QR code as a local URL (it needs the login, so not a plain <img src>). */
+export async function campaignQrUrl(agentId: string, id: string, format: "svg" | "png" = "svg"): Promise<string> {
+  const { data } = await client.get<Blob>(`${base(agentId)}/campaigns/${id}/qr`, {
+    params: { format, scale: format === "png" ? 12 : 8 },
+    responseType: "blob",
+  });
+  return URL.createObjectURL(data);
 }

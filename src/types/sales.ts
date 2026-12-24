@@ -31,6 +31,7 @@ export interface SalesConfig {
   lead_fields: SalesFieldDef[];
   pipeline_stages: SalesStageDef[];
   qualification_rules: unknown[];
+  campaign_objectives?: { key: string; label: string }[];
   [k: string]: unknown;
 }
 
@@ -62,6 +63,10 @@ export interface SalesConversation {
   last_outbound_at: string | null;
   window_open: boolean;
   updated_at: string;
+  campaign_id?: string | null;
+  campaign_name?: string | null;
+  acquisition_source?: "campaign" | "direct" | null;
+  acquisition_campaign_id?: string | null;
 }
 
 export interface SalesMessage {
@@ -188,6 +193,8 @@ export interface Offer {
   starts_at: string | null;
   ends_at: string | null;
   is_active: boolean;
+  /** Only for customers who came through a live campaign listing this offer. */
+  campaign_only?: boolean;
   live_now: boolean;
   updated_at: string;
 }
@@ -202,4 +209,96 @@ export interface SalesMedia {
   size_bytes: number;
   offering_id: string | null;
   created_at: string;
+}
+
+// ---------------------------------------------------------------- phase 3: campaigns
+
+export type CampaignState = "live" | "not_started" | "expired" | "inactive" | "archived";
+
+export const CAMPAIGN_SOURCES = [
+  { value: "instagram_ad", label: "Instagram ad" },
+  { value: "facebook_ad", label: "Facebook ad" },
+  { value: "website", label: "Website" },
+  { value: "poster", label: "Poster or print" },
+  { value: "social_post", label: "Social media post" },
+  { value: "other", label: "Other" },
+] as const;
+
+export interface Campaign {
+  id: string;
+  name: string;
+  description: string;
+  code: string;
+  objective: string;
+  objective_label: string;
+  source: string;
+  source_detail: string;
+  ad_ids: string[];
+  starts_at: string;
+  ends_at: string;
+  is_active: boolean;
+  archived_at: string | null;
+  state: CampaignState;
+  prefilled_message: string;
+  welcome_text: string;
+  welcome_saved_message_id: string | null;
+  offering_ids: string[];
+  offer_ids: string[];
+  ai_instructions: string;
+  enquiries: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export type CampaignInput = Pick<
+  Campaign,
+  | "name"
+  | "description"
+  | "code"
+  | "objective"
+  | "source"
+  | "source_detail"
+  | "ad_ids"
+  | "starts_at"
+  | "ends_at"
+  | "is_active"
+  | "prefilled_message"
+  | "welcome_text"
+  | "welcome_saved_message_id"
+  | "offering_ids"
+  | "offer_ids"
+  | "ai_instructions"
+>;
+
+export interface CampaignLink {
+  ready: boolean;
+  reason: string | null;
+  number: string | null;
+  prefilled_text: string;
+  url: string | null;
+}
+
+export interface CampaignStats {
+  campaign_id: string | null;
+  name: string;
+  code: string | null;
+  state: CampaignState | null;
+  enquiries: number;
+  unique_customers: number;
+  new_customers: number;
+  returning_customers: number;
+  engaged_conversations: number;
+  messages_from_customers: number;
+  replies_sent: number;
+  needed_human: number;
+  ignored_arrivals: number;
+}
+
+export interface CampaignAnalytics {
+  since: string | null;
+  until: string | null;
+  definitions: Record<string, string>;
+  campaigns: CampaignStats[];
+  not_from_campaigns: CampaignStats;
+  note: string;
 }

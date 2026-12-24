@@ -19,6 +19,7 @@ import {
   MessageCircle,
   FlaskConical,
   Store,
+  Megaphone,
   type LucideIcon,
 } from "lucide-react";
 import type { AgentType } from "@/types/reminder";
@@ -106,6 +107,7 @@ export function navFor(
           { to: `${base}/sales-test`, label: "Test chat", icon: FlaskConical },
           { to: `${base}/sales-messages`, label: "Saved messages", icon: MessageSquareText },
           { to: `${base}/sales-catalog`, label: "Catalogue", icon: Package },
+          { to: `${base}/sales-campaigns`, label: "Campaigns", icon: Megaphone },
           { to: `${base}/sales-settings`, label: "Sales settings", icon: Store },
           { to: `${base}/channels`, label: "Channel config", icon: Radio },
         ],
@@ -199,6 +201,7 @@ export function titleFor(pathname: string): string {
     if (tail === "sales-test") return "Test chat";
     if (tail === "sales-messages") return "Saved messages";
     if (tail === "sales-catalog") return "Catalogue";
+    if (tail === "sales-campaigns") return "Campaigns";
     if (tail === "sales-settings") return "Sales settings";
     if (tail === "dashboard") return "Dashboard";
     if (tail === "conversations") return "Conversations";

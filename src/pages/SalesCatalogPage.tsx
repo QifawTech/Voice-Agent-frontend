@@ -538,6 +538,7 @@ const BLANK_OFFER: OfferInput = {
   starts_at: null,
   ends_at: null,
   is_active: true,
+  campaign_only: false,
 };
 
 function toLocal(iso: string | null) {
@@ -684,6 +685,20 @@ function Offers({ agentId, items, onChange }: { agentId: string; items: Offering
             <input type="checkbox" checked={draft.is_active} onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })} />
             Switched on
           </label>
+          <label className="flex items-start gap-2 text-sm text-text">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              checked={!!draft.campaign_only}
+              onChange={(e) => setDraft({ ...draft, campaign_only: e.target.checked })}
+            />
+            <span>
+              Only for a campaign
+              <span className="block text-xs text-text-dim">
+                Applies only to customers who came through a live campaign that includes it (Campaigns page).
+              </span>
+            </span>
+          </label>
           <div className="flex gap-2 sm:col-span-2">
             <Button variant="primary" icon={<Save size={15} />} onClick={() => void save()} disabled={!draft.name.trim() || !draft.value}>
               Save offer
@@ -704,6 +719,7 @@ function Offers({ agentId, items, onChange }: { agentId: string; items: Offering
                 <p className="flex items-center gap-2 text-sm font-medium text-text">
                   {o.name}
                   {o.live_now ? <Badge tone="success">Live</Badge> : <Badge>Not live</Badge>}
+                  {o.campaign_only && <Badge tone="info">Campaign only</Badge>}
                 </p>
                 <p className="text-xs text-text-dim">
                   {o.discount_type === "percent" ? `${Number(o.value)}% off` : o.discount_type === "flat" ? `${rupees(o.value)} off` : `Special price ${rupees(o.value)}`}
