@@ -50,7 +50,7 @@ jobs:
           script: |
             # Stop at the first failure, so a failed pull fails the job instead
             # of quietly restarting the old image and reporting success.
-            set -euo pipefail
+            set -e
             # The registry is built here, not taken from build-and-push: GitHub
             # drops that job output because it contains a secret (the region),
             # so it arrived empty and docker logged in to the wrong registry.
