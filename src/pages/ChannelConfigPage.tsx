@@ -282,7 +282,9 @@ export default function ChannelConfigPage() {
         // No possessive on the name: agents are called things like "My
         // reminders", and "My reminders's reminders" is what that produced.
         subtitle={
-          `The WhatsApp number, email address and caller number ${agentName || "this agent"} sends ${
+          agentType === "sales"
+            ? `The business's own WhatsApp number ${agentName || "this agent"} answers customers from. One number, one sales assistant.`
+            : `The WhatsApp number, email address and caller number ${agentName || "this agent"} sends ${
                 agentType === "vasool" ? "payment reminders" : "reminders"
               } from.`
         }
@@ -299,7 +301,8 @@ export default function ChannelConfigPage() {
 
       {agentId && (
         <div className="space-y-5">
-          {CHANNELS.map((def) => {
+          {/* A sales assistant only answers on WhatsApp. */}
+          {CHANNELS.filter((def) => agentType !== "sales" || def.channel === "whatsapp").map((def) => {
             const current = channels.find((c) => c.channel === def.channel);
             if (!current) return null;
             return (
@@ -317,7 +320,8 @@ export default function ChannelConfigPage() {
           })}
 
           {/* Re-mounted after a save, so a newly typed Business Account ID is used at once. */}
-          {agentType !== "restaurant" && (
+          {/* Reminder templates. Sales templates arrive with sales phase 5. */}
+          {agentType !== "restaurant" && agentType !== "sales" && (
             <WhatsAppTemplatesCard
               key={JSON.stringify(channels.find((c) => c.channel === "whatsapp") ?? null)}
               agentId={agentId}

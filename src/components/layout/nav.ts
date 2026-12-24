@@ -1,4 +1,6 @@
 import {
+  Package,
+  MessageSquareText,
   LayoutDashboard,
   Building2,
   MessageSquare,
@@ -14,6 +16,9 @@ import {
   FileText,
   SlidersHorizontal,
   Radio,
+  MessageCircle,
+  FlaskConical,
+  Store,
   type LucideIcon,
 } from "lucide-react";
 import type { AgentType } from "@/types/reminder";
@@ -82,6 +87,26 @@ export function navFor(
           { to: `${base}/my-reminders`, label: "My reminders", icon: ListChecks },
           { to: `${base}/people`, label: "People", icon: Users },
           { to: `${base}/config`, label: "Agent config", icon: SlidersHorizontal },
+          { to: `${base}/channels`, label: "Channel config", icon: Radio },
+        ],
+      },
+      {
+        label: "Account",
+        links: [{ to: "/settings", label: "Settings", icon: Settings }],
+      },
+    ];
+  }
+
+  if (agentType === "sales") {
+    return [
+      {
+        label: "Sales",
+        links: [
+          { to: `${base}/sales-chats`, label: "Conversations", icon: MessageCircle },
+          { to: `${base}/sales-test`, label: "Test chat", icon: FlaskConical },
+          { to: `${base}/sales-messages`, label: "Saved messages", icon: MessageSquareText },
+          { to: `${base}/sales-catalog`, label: "Catalogue", icon: Package },
+          { to: `${base}/sales-settings`, label: "Sales settings", icon: Store },
           { to: `${base}/channels`, label: "Channel config", icon: Radio },
         ],
       },
@@ -170,6 +195,11 @@ export function titleFor(pathname: string): string {
     if (tail === "customers") return "Customers";
     if (tail === "config") return "Agent config";
     if (tail === "channels") return "Channel config";
+    if (tail === "sales-chats") return "Conversations";
+    if (tail === "sales-test") return "Test chat";
+    if (tail === "sales-messages") return "Saved messages";
+    if (tail === "sales-catalog") return "Catalogue";
+    if (tail === "sales-settings") return "Sales settings";
     if (tail === "dashboard") return "Dashboard";
     if (tail === "conversations") return "Conversations";
     if (tail === "orders") return "Orders";

@@ -24,6 +24,11 @@ import CustomersPage from "@/pages/CustomersPage";
 import InvoicesPage from "@/pages/InvoicesPage";
 import AgentConfigRoute from "@/pages/AgentConfigRoute";
 import ChannelConfigPage from "@/pages/ChannelConfigPage";
+import SalesConversationsPage from "@/pages/SalesConversationsPage";
+import SalesTestChatPage from "@/pages/SalesTestChatPage";
+import SalesMessagesPage from "@/pages/SalesMessagesPage";
+import SalesCatalogPage from "@/pages/SalesCatalogPage";
+import SalesSettingsPage from "@/pages/SalesSettingsPage";
 
 export default function App() {
   return (
@@ -107,6 +112,48 @@ export default function App() {
             }
           />
 
+          {/* WhatsApp sales */}
+          <Route
+            path="sales-chats"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesConversationsPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-test"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesTestChatPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-messages"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesMessagesPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-catalog"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesCatalogPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-settings"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesSettingsPage />
+              </AgentTypeGate>
+            }
+          />
+
           {/* Vasool */}
           <Route
             path="outstanding"
@@ -161,7 +208,7 @@ export default function App() {
           <Route
             path="channels"
             element={
-              <AgentTypeGate allow={["nudge", "vasool"]}>
+              <AgentTypeGate allow={["nudge", "vasool", "sales"]}>
                 <ChannelConfigPage />
               </AgentTypeGate>
             }

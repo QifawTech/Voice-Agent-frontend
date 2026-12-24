@@ -41,6 +41,11 @@ const KIND: Record<Agent["type"], { label: string; stops: string }> = {
     stops:
       "Every payment reminder on it stops: no customer is chased again.",
   },
+  sales: {
+    label: "WhatsApp sales · answers messages",
+    stops:
+      "It stops answering customers on WhatsApp, and its saved WhatsApp token is erased. Past conversations are kept.",
+  },
 };
 
 const inputClass =

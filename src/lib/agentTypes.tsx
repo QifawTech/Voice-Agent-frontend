@@ -1,4 +1,4 @@
-import { BellRing, IndianRupee, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BellRing, IndianRupee, MessageCircle, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AgentType } from "@/types/reminder";
 
@@ -39,6 +39,13 @@ export const AGENT_TYPE_INFO: Record<
     incoming: false,
     icon: IndianRupee,
     tile: "bg-info/10 text-info",
+  },
+  sales: {
+    title: "WhatsApp sales",
+    does: "Answers customers who message your business",
+    incoming: true,
+    icon: MessageCircle,
+    tile: "bg-warning/10 text-warning",
   },
 };
 

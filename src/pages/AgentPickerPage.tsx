@@ -63,6 +63,15 @@ const CHOICES: Choice[] = [
     line: "Your October bill is ₹4,500 and it was due on the 5th.",
     defaultName: "Payment reminders",
   },
+  {
+    type: "sales",
+    direction: "Chat",
+    title: "WhatsApp sales",
+    does: "Answers people who message you",
+    detail: "From your ad or website button, on your own WhatsApp number",
+    line: "Hello! Thanks for messaging us. How can we help you today?",
+    defaultName: "WhatsApp sales",
+  },
 ];
 
 export default function AgentPickerPage() {
@@ -93,6 +102,7 @@ export default function AgentPickerPage() {
         nudge: "reminders",
         vasool: "outstanding",
         restaurant: "dashboard",
+        sales: "sales-test",
       };
       navigate(`/a/${agent.slug}/${landing[agent.type] ?? "dashboard"}`);
     } catch (err) {

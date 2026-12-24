@@ -11,7 +11,7 @@
  * touches the rule, which is why next month still happens.
  */
 
-export type AgentType = "restaurant" | "nudge" | "vasool";
+export type AgentType = "restaurant" | "nudge" | "vasool" | "sales";
 
 export interface Agent {
   id: string;
