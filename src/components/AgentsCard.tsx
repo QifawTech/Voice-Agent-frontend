@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { PhoneIncoming, PhoneOutgoing, Trash2, Plus } from "lucide-react";
+import { PhoneIncoming, PhoneOutgoing, Trash2, Plus, Power } from "lucide-react";
 import Button from "@/components/shared/Button";
 import { Card, CardBody, CardHeader } from "@/components/shared/Card";
-import { deleteAgent } from "@/api/reminders";
+import { deleteAgent, updateAgent } from "@/api/reminders";
 import { useAgentStore } from "@/stores/agentStore";
 import type { Agent } from "@/types/reminder";
 
@@ -23,6 +23,13 @@ import type { Agent } from "@/types/reminder";
  * reminders and payment chases are cancelled with a reason, saved WhatsApp and
  * email passwords are erased, and the history of what was already sent or paid
  * is kept.
+ *
+ * Switching off is the other way out, and it is not final. The plan decides how
+ * many agents may be on at once (Starter 1, Growth 3, Pro any number), so a
+ * Starter owner who wants to try Vasool switches the restaurant agent off and
+ * the Vasool one on. The switched-off agent keeps its setup. When the plan is
+ * full, the server refuses to switch one on and says why; that sentence is
+ * shown here as it is.
  */
 
 const KIND: Record<Agent["type"], { label: string; stops: string }> = {
@@ -57,16 +64,45 @@ export default function AgentsCard() {
   const loaded = useAgentStore((s) => s.loaded);
   const currentSlug = useAgentStore((s) => s.currentSlug);
   const removeAgent = useAgentStore((s) => s.remove);
+  const replaceAgent = useAgentStore((s) => s.replace);
 
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
+  const [switchingId, setSwitchingId] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   function startConfirm(agent: Agent) {
     setConfirmingId(agent.id);
     setTyped("");
     setMessage(null);
+  }
+
+  async function toggleActive(agent: Agent) {
+    setSwitchingId(agent.id);
+    setMessage(null);
+    try {
+      const updated = await updateAgent(agent.id, { is_active: !agent.is_active });
+      replaceAgent(updated);
+      setMessage({
+        ok: true,
+        text: updated.is_active
+          ? `${agent.name} is on.`
+          : `${agent.name} is off. Its setup is kept; switch it on again any time.`,
+      });
+    } catch (e) {
+      const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data
+        ?.detail;
+      setMessage({
+        ok: false,
+        text:
+          typeof detail === "string"
+            ? detail
+            : `Could not switch ${agent.name} ${agent.is_active ? "off" : "on"}. Try again.`,
+      });
+    } finally {
+      setSwitchingId(null);
+    }
   }
 
   async function confirmDelete(agent: Agent) {
@@ -102,7 +138,7 @@ export default function AgentsCard() {
     <Card>
       <CardHeader
         title="Agents"
-        subtitle="Every job this account runs. Delete one you no longer need."
+        subtitle="Every job this account runs. Switch one off to make room for another, or delete one you no longer need."
         action={
           <Button size="sm" variant="secondary" icon={<Plus size={13} />} onClick={() => navigate("/agents/new")}>
             Add an agent
@@ -141,8 +177,23 @@ export default function AgentsCard() {
                   )}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-text">{agent.name}</p>
-                    <p className="truncate text-xs text-text-dim">{KIND[agent.type].label}</p>
+                    <p className="truncate text-xs text-text-dim">
+                      {KIND[agent.type].label}
+                      {!agent.is_active && " · Off"}
+                    </p>
                   </div>
+                  {!confirming && (
+                    <Button
+                      size="sm"
+                      variant={agent.is_active ? "ghost" : "secondary"}
+                      icon={<Power size={13} />}
+                      loading={switchingId === agent.id}
+                      onClick={() => void toggleActive(agent)}
+                      aria-label={`${agent.is_active ? "Switch off" : "Switch on"} ${agent.name}`}
+                    >
+                      {agent.is_active ? "Switch off" : "Switch on"}
+                    </Button>
+                  )}
                   {!confirming && (
                     <Button
                       size="sm"

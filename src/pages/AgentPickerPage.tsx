@@ -128,7 +128,7 @@ export default function AgentPickerPage() {
         <EmptyState
           icon={<Building2 size={22} />}
           title="Set up your account first"
-          description="An agent belongs to an account, and this login does not have one yet. It takes one step, and then you can add as many agents as you like."
+          description="An agent belongs to an account, and this login does not have one yet. It takes one step, and then you can add your first agent."
           action={
             <Link to="/accounts">
               <Button variant="primary">Set up my account</Button>
