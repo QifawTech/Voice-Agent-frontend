@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Info, MessageCircle, Search, Target } from "lucide-react";
+import { Download, MessageCircle, Search, Target } from "lucide-react";
+import Button from "@/components/shared/Button";
+import { DataScopeToggle, TestDataBanner, Tile, pct } from "@/components/sales/Stats";
 import PageHeader from "@/components/shared/PageHeader";
 import Badge from "@/components/shared/Badge";
 import { Card, CardHeader } from "@/components/shared/Card";
@@ -9,7 +11,7 @@ import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import SegmentedControl from "@/components/shared/SegmentedControl";
 import { useAgentStore } from "@/stores/agentStore";
 import { errorText, getSalesSettings, leadsApi, offeringsApi } from "@/api/sales";
-import type { Lead, LeadAnalytics, NamedRef, SalesConfig, TeamMember } from "@/types/sales";
+import type { DataScope, Lead, LeadAnalytics, NamedRef, SalesConfig, TeamMember } from "@/types/sales";
 import LeadPanel, { show, when } from "@/components/sales/LeadPanel";
 import { cn } from "@/lib/utils";
 
@@ -31,27 +33,14 @@ const input =
 
 type Range = "7" | "30" | "90" | "365";
 
-function pct(v: number | null) {
-  return v === null ? "—" : `${Math.round(v * 1000) / 10}%`;
-}
-
-function Tile({ label, value, hint, def }: { label: string; value: string | number; hint?: string; def?: string }) {
-  return (
-    <div className="rounded-ctl border border-border bg-bg-card px-3.5 py-3" title={def}>
-      <p className="flex items-center gap-1 text-xs text-text-dim">
-        {label} {def && <Info size={11} aria-label={def} />}
-      </p>
-      <p className="mt-1 text-xl font-semibold text-text">{value}</p>
-      {hint && <p className="text-xs text-text-dim">{hint}</p>}
-    </div>
-  );
-}
 
 export default function SalesLeadsPage() {
   const { slug } = useParams<{ slug: string }>();
   const agent = useAgentStore((s) => s.agents.find((a) => a.slug === slug) ?? null);
   const agentId = agent?.id ?? "";
   const [range, setRange] = useState<Range>("30");
+  const [data, setData] = useState<DataScope>("real");
+  const [exporting, setExporting] = useState(false);
   const [stats, setStats] = useState<LeadAnalytics | null>(null);
   const [rows, setRows] = useState<Lead[] | null>(null);
   const [config, setConfig] = useState<SalesConfig | null>(null);
@@ -74,16 +63,28 @@ export default function SalesLeadsPage() {
   const loadStats = useCallback(() => {
     if (!agentId) return;
     const since = new Date(Date.now() - Number(range) * 86400000).toISOString();
-    leadsApi.analytics(agentId, { since }).then(setStats).catch((e) => setError(errorText(e, "Could not load the numbers.")));
-  }, [agentId, range]);
+    leadsApi.analytics(agentId, { since, data }).then(setStats).catch((e) => setError(errorText(e, "Could not load the numbers.")));
+  }, [agentId, range, data]);
 
   const loadRows = useCallback(() => {
     if (!agentId) return;
     leadsApi
-      .list(agentId, { q: q.trim() || undefined, kind: kind || undefined, stage: stage || undefined, assigned: assigned || undefined })
+      .list(agentId, { q: q.trim() || undefined, kind: kind || undefined, stage: stage || undefined, assigned: assigned || undefined, data })
       .then(setRows)
       .catch((e) => setError(errorText(e, "Could not load leads.")));
-  }, [agentId, q, kind, stage, assigned]);
+  }, [agentId, q, kind, stage, assigned, data]);
+
+  const exportCsv = async () => {
+    setExporting(true);
+    setError(null);
+    try {
+      await leadsApi.exportCsv(agentId, { q: q.trim() || undefined, kind: kind || undefined, stage: stage || undefined, data });
+    } catch (e) {
+      setError(errorText(e, "Could not export the leads."));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   useEffect(loadStats, [loadStats]);
   useEffect(() => {
@@ -105,9 +106,13 @@ export default function SalesLeadsPage() {
         <Card className="space-y-4 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-medium text-text">Leads opened in the last {range} days</p>
+            <div className="flex flex-wrap gap-2">
+            <DataScopeToggle value={data} onChange={setData} />
             <SegmentedControl<Range> aria-label="Period" value={range} onChange={setRange}
               options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }, { value: "365", label: "1 year" }]} />
+            </div>
           </div>
+          <TestDataBanner scope={data} note={stats.data_note} />
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-8">
             <Tile label="Leads" value={stats.total_leads} hint={`${stats.new_leads} new · ${stats.returning_leads} returning`} def={d.total_leads} />
             <Tile label="Qualified" value={stats.qualified_leads ?? "Not set up"}
@@ -171,7 +176,11 @@ export default function SalesLeadsPage() {
 
       <div className={cn("grid gap-4", current && "xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]")}>
         <Card className="overflow-hidden">
-          <CardHeader title="All leads" subtitle="Newest activity first. Open one to see and change it." />
+          <CardHeader title={data === "test" ? "Test chat leads" : "All leads"}
+            subtitle="Newest activity first. Open one to see and change it."
+            action={<Button size="sm" variant="secondary" icon={<Download size={14} />} loading={exporting} onClick={exportCsv}>
+              Export CSV
+            </Button>} />
           <div className="grid gap-2 px-4 pb-3 pt-3 sm:grid-cols-4">
             <label className="relative block sm:col-span-1">
               <Search size={14} className="absolute left-2.5 top-2.5 text-text-dim" />

@@ -44,6 +44,7 @@ import type {
 import { cn } from "@/lib/utils";
 import WhatsAppBubble from "@/components/sales/WhatsAppBubble";
 import LeadPanel, { NewLeadButton, when } from "@/components/sales/LeadPanel";
+import ChatAutomationPanel, { TemplateSender } from "@/components/sales/ChatAutomation";
 
 /**
  * The inbox: every customer chat, and the owner's place to step in.
@@ -227,6 +228,7 @@ export default function SalesConversationsPage() {
               <p className="text-sm text-text-dim">No lead for this chat yet. One opens when the customer sends a message.</p>
             )}
             <NewLeadButton agentId={agentId} conversationId={detail.conversation.id} onDone={refresh} />
+            <ChatAutomationPanel agentId={agentId} conversationId={detail.conversation.id} version={detail} />
             {detail.other_leads.length > 0 && (
               <div className="space-y-1 text-xs">
                 <p className="font-medium uppercase tracking-wide text-text-dim">Earlier and other leads</p>
@@ -513,11 +515,14 @@ function Composer({
 
   if (!detail.reply.allowed) {
     return (
-      <div className="border-t border-border bg-bg-subtle px-4 py-3 text-sm text-text-muted">
-        <p className="flex items-start gap-2">
+      <div className="border-t border-border bg-bg-subtle">
+        <p className="flex items-start gap-2 px-4 py-3 text-sm text-text-muted">
           <Clock size={15} className="mt-0.5 shrink-0" />
           <span>{detail.reply.reason}</span>
         </p>
+        {!detail.reply.opted_out && !c.window_open && (
+          <TemplateSender agentId={agentId} conversationId={c.id} onSent={onSent} />
+        )}
       </div>
     );
   }

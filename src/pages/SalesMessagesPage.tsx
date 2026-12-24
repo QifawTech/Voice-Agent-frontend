@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { CheckCircle2, MessageSquarePlus, Plus, Save, Star, Trash2, X } from "lucide-react";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
@@ -8,6 +8,8 @@ import { Card, CardHeader } from "@/components/shared/Card";
 import EmptyState from "@/components/shared/EmptyState";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import WhatsAppBubble from "@/components/sales/WhatsAppBubble";
+import MetaTemplates from "@/components/sales/MetaTemplates";
+import SegmentedControl from "@/components/shared/SegmentedControl";
 import { useAgentStore } from "@/stores/agentStore";
 import { errorText, getSalesSettings, listMedia, saveSalesSettings, savedMessagesApi } from "@/api/sales";
 import type { ButtonActionType, SalesMedia, SalesSettings, SavedButton, SavedMessage, SavedMessageInput } from "@/types/sales";
@@ -60,6 +62,11 @@ export default function SalesMessagesPage() {
   const [draft, setDraft] = useState<SavedMessageInput>(BLANK);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  // Saved messages and Meta templates sit side by side, clearly apart:
+  // one is the owner's own text, the other Meta-approved and needed
+  // once the customer's 24-hour window has closed.
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "templates" ? "templates" : "saved";
 
   async function load() {
     if (!agent) return;
@@ -145,6 +152,29 @@ export default function SalesMessagesPage() {
     }
   }
 
+  const tabs = (
+    <SegmentedControl<"saved" | "templates">
+      aria-label="Kind of message"
+      value={tab}
+      onChange={(v) => setParams(v === "templates" ? { tab: "templates" } : {})}
+      options={[
+        { value: "saved", label: "Saved messages" },
+        { value: "templates", label: "Meta templates" },
+      ]}
+    />
+  );
+
+  if (agent && tab === "templates") {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Messages"
+          subtitle="Meta templates: approved by Meta, and the only way to message a customer whose 24-hour window has closed." />
+        {tabs}
+        <MetaTemplates agentId={agent.id} />
+      </div>
+    );
+  }
+
   if (!agent || items === null) return <LoadingSpinner />;
 
   const others = items.filter((m) => m.id !== editing);
@@ -153,14 +183,15 @@ export default function SalesMessagesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Saved messages"
-        subtitle="Answers you write once. Sent exactly as written, with buttons customers can tap. No AI involved."
+        title="Messages"
+        subtitle="Saved messages: answers you write once, sent exactly as written while the customer's 24-hour window is open. No AI involved."
         actions={
           <Button variant="primary" icon={<Plus size={15} />} onClick={() => open(null)}>
             New message
           </Button>
         }
       />
+      {tabs}
       {message && (
         <p role="status" className={message.ok ? "flex items-center gap-2 text-sm text-success" : "text-sm text-danger"}>
           {message.ok && <CheckCircle2 size={15} />} {message.text}

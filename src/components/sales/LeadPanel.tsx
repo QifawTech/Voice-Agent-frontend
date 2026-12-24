@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
  *
  * Every detail says where it came from, because they are not equally
  * trustworthy:
- *   - "She said": her own words, found in her message.
+ *   - "Customer said": their own words, found in their message.
  *   - "AI reading": the assistant's interpretation. Worth a glance.
  *   - "Confirmed": set or checked by a person. Never overwritten by the AI.
  *
@@ -36,8 +36,8 @@ const input =
   "w-full rounded-ctl border border-border bg-bg-card px-2.5 py-1.5 text-sm text-text outline-none focus:border-border-strong";
 
 const SOURCE: Record<string, { label: string; tone: "info" | "neutral" | "success"; hint: string }> = {
-  customer: { label: "She said", tone: "info", hint: "In the customer's own words." },
-  ai: { label: "AI reading", tone: "neutral", hint: "The assistant's reading of the chat. Check it before you rely on it." },
+  customer: { label: "Customer said", tone: "info", hint: "In the customer's own words." },
+  ai: { label: "AI reading · not confirmed", tone: "neutral", hint: "The assistant's reading of the chat. It does not count toward qualifying unless this detail allows it. Confirm it before you rely on it." },
   owner: { label: "Confirmed", tone: "success", hint: "Set or confirmed by a person. The assistant will not change it." },
 };
 

@@ -29,6 +29,21 @@ import type {
   SalesPreset,
   SalesSettings,
   SimulateResult,
+  DataScope,
+  SalesOverview,
+  Broadcast,
+  BroadcastDetail,
+  BroadcastInput,
+  BroadcastPreview,
+  ChatAutomation,
+  ConsentView,
+  Followup,
+  FollowupRule,
+  FollowupRuleInput,
+  TemplateButtonAction,
+  TemplateCatalog,
+  TemplatePreview,
+  VariableSource,
 } from "@/types/sales";
 
 export async function listSalesPresets(): Promise<SalesPreset[]> {
@@ -41,9 +56,14 @@ export async function getSalesSettings(agentId: string): Promise<SalesSettings> 
   return data;
 }
 
-export async function saveSalesSettings(agentId: string, config: SalesConfig): Promise<SalesSettings> {
+export async function saveSalesSettings(
+  agentId: string,
+  config: SalesConfig,
+  stageMoves: Record<string, string> = {},
+): Promise<SalesSettings> {
   const { data } = await client.put<SalesSettings>(`/api/v1/agents/${agentId}/sales/settings`, {
     config,
+    stage_moves: stageMoves,
   });
   return data;
 }
@@ -175,7 +195,7 @@ export const campaignsApi = {
   },
   link: async (agentId: string, id: string) =>
     (await client.get<CampaignLink>(`${base(agentId)}/campaigns/${id}/link`)).data,
-  analytics: async (agentId: string, params: { since?: string; until?: string } = {}) =>
+  analytics: async (agentId: string, params: { since?: string; until?: string; data?: DataScope } = {}) =>
     (await client.get<CampaignAnalytics>(`${base(agentId)}/campaign-analytics`, { params })).data,
 };
 
@@ -217,7 +237,7 @@ export const inboxApi = {
 };
 
 export const leadsApi = {
-  list: async (agentId: string, params: { q?: string; stage?: string; kind?: string; campaign_id?: string; assigned?: string } = {}) =>
+  list: async (agentId: string, params: { q?: string; stage?: string; kind?: string; campaign_id?: string; assigned?: string; data?: DataScope | "all" } = {}) =>
     (await client.get<Lead[]>(`${base(agentId)}/leads`, { params })).data,
   get: async (agentId: string, id: string) => (await client.get<LeadDetail>(`${base(agentId)}/leads/${id}`)).data,
   create: async (agentId: string, body: { conversation_id: string; title?: string; offering_ids?: string[] }) =>
@@ -227,8 +247,21 @@ export const leadsApi = {
   move: async (agentId: string, id: string, body: { stage: string; note?: string; won_value?: string }) =>
     (await client.post<LeadDetail>(`${base(agentId)}/leads/${id}/stage`, body)).data,
   team: async (agentId: string) => (await client.get<TeamMember[]>(`${base(agentId)}/team`)).data,
-  analytics: async (agentId: string, params: { since?: string; until?: string } = {}) =>
+  analytics: async (agentId: string, params: { since?: string; until?: string; data?: DataScope } = {}) =>
     (await client.get<LeadAnalytics>(`${base(agentId)}/lead-analytics`, { params })).data,
+  /** Downloads the CSV through the signed-in client and saves it as a file. */
+  exportCsv: async (agentId: string, params: { q?: string; stage?: string; kind?: string; data: DataScope }) => {
+    const res = await client.get<Blob>(`${base(agentId)}/leads/export.csv`, { params, responseType: "blob" });
+    const name = /filename="([^"]+)"/.exec(String(res.headers["content-disposition"] ?? ""))?.[1] ?? "leads.csv";
+    const url = URL.createObjectURL(res.data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
+  overview: async (agentId: string, params: { since?: string; until?: string; data?: DataScope } = {}) =>
+    (await client.get<SalesOverview>(`${base(agentId)}/overview`, { params })).data,
 };
 
 /** A fresh id for one press of Send, so a double click or retry is one message. */
@@ -237,3 +270,70 @@ export function newClientId(): string {
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
+
+// ---------------------------------------------------------------- phase 5: templates, consent, follow-ups, broadcasts
+
+export const templatesApi = {
+  list: async (agentId: string) => (await client.get<TemplateCatalog>(`${base(agentId)}/templates`)).data,
+  /** Reads the business's templates from Meta. Reading only: nothing is sent or changed there. */
+  sync: async (agentId: string) =>
+    (await client.post<{ templates: number; approved: number; synced_at: string }>(`${base(agentId)}/templates/sync`)).data,
+  saveMapping: async (agentId: string, body: {
+    name: string; language: string; variables: Record<string, VariableSource>;
+    button_actions: Record<string, TemplateButtonAction>; enabled?: boolean;
+  }) => (await client.put<{ mapping: { id: string }; usable: boolean }>(`${base(agentId)}/templates/mapping`, body)).data,
+  preview: async (agentId: string, templateId: string, conversationId?: string) =>
+    (await client.post<TemplatePreview>(`${base(agentId)}/templates/${templateId}/preview`,
+      { conversation_id: conversationId ?? null })).data,
+  send: async (agentId: string, conversationId: string, templateId: string, clientId: string) =>
+    (await client.post<{ message_id: string; took_over: boolean; text: string }>(
+      `${base(agentId)}/conversations/${conversationId}/send-template`, { template_id: templateId, client_id: clientId })).data,
+};
+
+export const consentApi = {
+  get: async (agentId: string, contactId: string) =>
+    (await client.get<ConsentView>(`${base(agentId)}/contacts/${contactId}/consent`)).data,
+  record: async (agentId: string, contactId: string, body: { action: "grant" | "revoke"; evidence?: string; scope?: string }) =>
+    (await client.post<ConsentView>(`${base(agentId)}/contacts/${contactId}/consent`, body)).data,
+};
+
+export const followupsApi = {
+  rules: async (agentId: string) =>
+    (await client.get<{ rules: FollowupRule[]; triggers: { value: string; label: string }[] }>(`${base(agentId)}/followup-rules`)).data,
+  createRule: async (agentId: string, body: FollowupRuleInput) =>
+    (await client.post<FollowupRule>(`${base(agentId)}/followup-rules`, body)).data,
+  updateRule: async (agentId: string, id: string, body: FollowupRuleInput) =>
+    (await client.put<FollowupRule>(`${base(agentId)}/followup-rules/${id}`, body)).data,
+  deleteRule: async (agentId: string, id: string): Promise<void> => {
+    await client.delete(`${base(agentId)}/followup-rules/${id}`);
+  },
+  list: async (agentId: string, params: { status?: string; rule_id?: string; conversation_id?: string; data?: DataScope | "all" } = {}) =>
+    (await client.get<{ followups: Followup[] }>(`${base(agentId)}/followups`, { params })).data.followups,
+  cancel: async (agentId: string, id: string) =>
+    (await client.post<{ cancelled: number }>(`${base(agentId)}/followups/${id}/cancel`)).data,
+};
+
+export const broadcastsApi = {
+  list: async (agentId: string) =>
+    (await client.get<{ broadcasts: Broadcast[]; note: string }>(`${base(agentId)}/broadcasts`)).data,
+  create: async (agentId: string, body: BroadcastInput) =>
+    (await client.post<Broadcast>(`${base(agentId)}/broadcasts`, body)).data,
+  update: async (agentId: string, id: string, body: BroadcastInput) =>
+    (await client.put<Broadcast>(`${base(agentId)}/broadcasts/${id}`, body)).data,
+  get: async (agentId: string, id: string) =>
+    (await client.get<BroadcastDetail>(`${base(agentId)}/broadcasts/${id}`)).data,
+  preview: async (agentId: string, id: string) =>
+    (await client.post<BroadcastPreview>(`${base(agentId)}/broadcasts/${id}/preview`)).data,
+  /** The owner's explicit go-ahead, for exactly the number of people they were shown. */
+  schedule: async (agentId: string, id: string, body: { confirm: boolean; expected_recipients: number; send_at?: string | null }) =>
+    (await client.post<Broadcast>(`${base(agentId)}/broadcasts/${id}/schedule`, body)).data,
+  cancel: async (agentId: string, id: string) =>
+    (await client.post<Broadcast>(`${base(agentId)}/broadcasts/${id}/cancel`)).data,
+};
+
+export const chatAutomationApi = {
+  get: async (agentId: string, conversationId: string) =>
+    (await client.get<ChatAutomation>(`${base(agentId)}/conversations/${conversationId}/automation`)).data,
+  resumePromotions: async (agentId: string, conversationId: string) =>
+    (await client.post(`${base(agentId)}/conversations/${conversationId}/promotions/resume`)).data,
+};

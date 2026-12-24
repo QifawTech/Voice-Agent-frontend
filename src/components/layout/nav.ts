@@ -1,4 +1,6 @@
 import {
+  Clock,
+  Send,
   Package,
   MessageSquareText,
   LayoutDashboard,
@@ -104,10 +106,13 @@ export function navFor(
       {
         label: "Sales",
         links: [
+          { to: `${base}/sales-overview`, label: "Overview", icon: LayoutDashboard },
           { to: `${base}/sales-chats`, label: "Conversations", icon: MessageCircle },
           { to: `${base}/sales-leads`, label: "Leads", icon: Target },
           { to: `${base}/sales-test`, label: "Test chat", icon: FlaskConical },
-          { to: `${base}/sales-messages`, label: "Saved messages", icon: MessageSquareText },
+          { to: `${base}/sales-messages`, label: "Messages", icon: MessageSquareText },
+          { to: `${base}/sales-followups`, label: "Follow-ups", icon: Clock },
+          { to: `${base}/sales-broadcasts`, label: "Broadcasts", icon: Send },
           { to: `${base}/sales-catalog`, label: "Catalogue", icon: Package },
           { to: `${base}/sales-campaigns`, label: "Campaigns", icon: Megaphone },
           { to: `${base}/sales-settings`, label: "Sales settings", icon: Store },
@@ -200,9 +205,12 @@ export function titleFor(pathname: string): string {
     if (tail === "config") return "Agent config";
     if (tail === "channels") return "Channel config";
     if (tail === "sales-chats") return "Conversations";
+    if (tail === "sales-overview") return "Overview";
     if (tail === "sales-leads") return "Leads";
     if (tail === "sales-test") return "Test chat";
-    if (tail === "sales-messages") return "Saved messages";
+    if (tail === "sales-messages") return "Messages";
+    if (tail === "sales-followups") return "Follow-ups";
+    if (tail === "sales-broadcasts") return "Broadcasts";
     if (tail === "sales-catalog") return "Catalogue";
     if (tail === "sales-campaigns") return "Campaigns";
     if (tail === "sales-settings") return "Sales settings";

@@ -5,7 +5,7 @@ import { Card, CardHeader } from "@/components/shared/Card";
 import Field from "@/components/shared/Field";
 import { cn } from "@/lib/utils";
 import { errorText, saveSalesSettings } from "@/api/sales";
-import type { SalesCondition, SalesFieldDef, SalesRule, SalesSettings, SalesStageDef } from "@/types/sales";
+import type { SalesCondition, SalesFieldDef, SalesRule, SalesSettings, SalesStageDef, StageInUse } from "@/types/sales";
 
 /**
  * The business's own pipeline: the stages a lead moves through, the details
@@ -77,6 +77,8 @@ export default function PipelineEditor({ agentId, settings, onSaved }: Props) {
   const [stages, setStages] = useState<SalesStageDef[]>([]);
   const [fields, setFields] = useState<SalesFieldDef[]>([]);
   const [rules, setRules] = useState<SalesRule[]>([]);
+  const [stranded, setStranded] = useState<{ at: number; stages: StageInUse[] } | null>(null);
+  const [moveTo, setMoveTo] = useState<Record<string, string>>({});
   const [notify, setNotify] = useState(false);
   const [email, setEmail] = useState("");
   const [pause, setPause] = useState(false);
@@ -101,7 +103,7 @@ export default function PipelineEditor({ agentId, settings, onSaved }: Props) {
   const setCond = (ri: number, ci: number, patch: Partial<SalesCondition>) =>
     setRule(ri, { all: rules[ri].all.map((c, n) => (n === ci ? { ...c, ...patch } : c)) });
 
-  async function save(at: number) {
+  async function save(at: number, moves: Record<string, string> = {}) {
     setSaving(true);
     setMessage(null);
     try {
@@ -128,10 +130,21 @@ export default function PipelineEditor({ agentId, settings, onSaved }: Props) {
         notify_email: email.trim(),
         pause_ai_on_escalation: pause,
         start_reply: startReply,
-      });
+      }, moves);
       onSaved(next);
-      setMessage({ ok: true, text: "Saved. New details and rules apply from the next customer message.", at });
+      setStranded(null);
+      const moved = Object.keys(moves).length;
+      setMessage({ ok: true, text: moved ? "Saved. The leads were moved, and each lead's history says why."
+        : "Saved. New details and rules apply from the next customer message.", at });
     } catch (e) {
+      // A removed stage still has leads: ask where they go, never drop them.
+      const detail = (e as { response?: { status?: number; data?: { detail?: { code?: string; stages?: StageInUse[] } } } })
+        .response?.data?.detail;
+      if (detail?.code === "stage_in_use" && detail.stages) {
+        const first = (kind: string) => stages.find((s) => s.kind === kind)?.key ?? "";
+        setStranded({ at, stages: detail.stages });
+        setMoveTo(Object.fromEntries(detail.stages.map((x) => [x.stage, first(x.kind)])));
+      }
       setMessage({ ok: false, text: errorText(e, "Could not save."), at });
     } finally {
       setSaving(false);
@@ -142,9 +155,30 @@ export default function PipelineEditor({ agentId, settings, onSaved }: Props) {
   // Each card has its own Save (they all save the whole pipeline); the
   // result shows beside the button that was pressed.
   const saveRow = (at: number) => (
-    <div className="flex flex-wrap items-center gap-3">
-      <Button variant="primary" icon={<Save size={15} />} loading={saving} onClick={() => void save(at)}>Save</Button>
-      {message?.at === at && <p role="status" className={message.ok ? "text-sm text-success" : "text-sm text-danger"}>{message.text}</p>}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="primary" icon={<Save size={15} />} loading={saving} onClick={() => void save(at)}>Save</Button>
+        {message?.at === at && <p role="status" className={message.ok ? "text-sm text-success" : "text-sm text-danger"}>{message.text}</p>}
+      </div>
+      {stranded?.at === at && (
+        <div className="space-y-2 rounded-ctl border border-warning/30 bg-warning/10 p-3 text-sm">
+          <p className="font-medium text-text">Where should these leads go?</p>
+          <p className="text-xs text-text-muted">A lead can only move to a stage of the same kind, so an open lead never becomes a sale by itself.</p>
+          {stranded.stages.map((x) => (
+            <label key={x.stage} className="flex flex-wrap items-center gap-2 text-xs text-text">
+              <span>{x.leads} {x.kind} lead{x.leads > 1 ? "s" : ""} in “{x.stage}” go to</span>
+              <select className={cn(input, "w-auto min-w-[10rem]")} aria-label={`New stage for leads in ${x.stage}`}
+                value={moveTo[x.stage] ?? ""} onChange={(e) => setMoveTo({ ...moveTo, [x.stage]: e.target.value })}>
+                {stages.filter((s) => s.kind === x.kind).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+              </select>
+              {!stages.some((s) => s.kind === x.kind) && <span className="text-danger">Add a {x.kind} stage first.</span>}
+            </label>
+          ))}
+          <Button size="sm" variant="primary" loading={saving}
+            disabled={stranded.stages.some((x) => !moveTo[x.stage])}
+            onClick={() => void save(at, moveTo)}>Move them and save</Button>
+        </div>
+      )}
     </div>
   );
 
@@ -193,7 +227,7 @@ export default function PipelineEditor({ agentId, settings, onSaved }: Props) {
         <div className="space-y-2 px-5 pt-4">
           {fields.map((f, i) => (
             <div key={f.key} className="space-y-2 rounded-ctl border border-border p-2">
-              <div className="grid items-center gap-2 sm:grid-cols-[1fr_10rem_9rem_auto_auto]">
+              <div className="grid items-center gap-2 sm:grid-cols-[1fr_9rem_9rem_14rem_auto_auto]">
                 <input className={input} aria-label="Detail name" maxLength={80} value={f.label} onChange={(e) => setField(i, { label: e.target.value })} />
                 <select className={input} aria-label="Type" value={f.type} onChange={(e) => setField(i, { type: e.target.value })}>
                   {TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -201,6 +235,13 @@ export default function PipelineEditor({ agentId, settings, onSaved }: Props) {
                 <select className={input} aria-label="Shown as" title="Lets the inbox and the numbers show this as the budget, the date or what they want."
                   value={f.role ?? ""} onChange={(e) => setField(i, { role: (e.target.value || null) as SalesFieldDef["role"] })}>
                   {ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                </select>
+                <select className={input} aria-label="Counts when"
+                  title="How sure we must be before this detail counts toward qualifying and the rules. An AI reading is always shown, marked not confirmed."
+                  value={f.trust ?? "customer"} onChange={(e) => setField(i, { trust: e.target.value as SalesFieldDef["trust"] })}>
+                  <option value="customer">Counts when the customer says it</option>
+                  <option value="owner">Counts only once a person confirms</option>
+                  <option value="ai">An AI reading is enough</option>
                 </select>
                 <label className="flex items-center gap-1.5 text-xs text-text-muted" title="A lead is 'qualified' once every detail ticked here is known.">
                   <input type="checkbox" checked={Boolean(f.required_to_qualify)} onChange={(e) => setField(i, { required_to_qualify: e.target.checked })} />

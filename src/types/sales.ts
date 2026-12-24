@@ -9,6 +9,8 @@ export interface SalesFieldDef {
   required_to_qualify?: boolean;
   /** Lead fields only: the common slot this field fills, for the inbox and analytics. */
   role?: "budget" | "expected_date" | "requirements" | null;
+  /** Lead fields only: the weakest source that counts toward qualifying and the rules. */
+  trust?: "ai" | "customer" | "owner";
 }
 
 export interface SalesStageDef {
@@ -333,6 +335,8 @@ export interface CampaignAnalytics {
   campaigns: CampaignStats[];
   not_from_campaigns: CampaignStats;
   note: string;
+  data: DataScope;
+  data_note: string;
 }
 
 // ---------------------------------------------------------------- phase 4: leads and the inbox
@@ -500,4 +504,257 @@ export interface LeadAnalytics {
   by_campaign: { campaign_id: string | null; name: string; leads: number; qualified: number; won: number; lost: number; conversion_rate: number | null }[];
   definitions: Record<string, string>;
   note: string;
+  data: DataScope;
+  data_note: string;
+}
+
+/** Real customers, or Test chat practice. Dashboards never add the two together. */
+export type DataScope = "real" | "test";
+
+export interface AttentionChat {
+  conversation_id: string;
+  customer_name: string | null;
+  customer_number: string;
+  waiting_questions: number;
+  oldest_question: string | null;
+  waiting_since: string | null;
+  taken_over: boolean;
+  lead_stage_label: string | null;
+}
+
+export interface SalesOverview {
+  data: DataScope;
+  data_note: string;
+  since: string;
+  until: string;
+  leads: LeadAnalytics;
+  campaigns: CampaignStats[];
+  not_from_campaigns: CampaignStats;
+  attention: AttentionChat[];
+  attention_total: number;
+  open_leads_now: number;
+  open_leads_by_stage: { stage: string; label: string; kind: string; leads: number }[];
+  followups: FollowupMetrics | null;
+  broadcasts: BroadcastMetrics | null;
+  definitions: Record<string, string>;
+}
+
+/** Returned with 409 when a pipeline change would strand leads. */
+export interface StageInUse {
+  stage: string;
+  kind: string;
+  leads: number;
+  label?: string;
+  new_kind?: string;
+}
+
+// ---------------------------------------------------------------- phase 5: templates, consent, follow-ups, broadcasts
+
+export interface Problem { code: string; message: string }
+
+export interface TemplateSlot { key: string; part: "header" | "body" | "button"; name: string; kind: string; example: string }
+
+/** Where one blank in a Meta template takes its value from. */
+export interface VariableSource { source: string; fallback?: string; value?: string; media_id?: string }
+
+export interface TemplateButtonAction { type: string; saved_message_id?: string }
+
+export interface TemplateMapping {
+  id: string;
+  variables: Record<string, VariableSource>;
+  button_actions: Record<string, TemplateButtonAction>;
+  enabled: boolean;
+  updated_at: string;
+}
+
+export interface MetaTemplate {
+  name: string;
+  language: string;
+  status: string;
+  category: string | null;
+  rejected_reason: string | null;
+  synced_at: string | null;
+  header_format: string | null;
+  header_text: string;
+  body: string;
+  footer: string;
+  buttons: { type: string; text: string; url?: string }[];
+  slots: TemplateSlot[];
+  example_text: string;
+  mapping: TemplateMapping | null;
+  problems: Problem[];
+  unmapped: string[];
+  usable: boolean;
+}
+
+export interface TemplateCatalog {
+  account: string | null;
+  synced_at: string | null;
+  sync_state: Record<string, unknown> | null;
+  whatsapp_ready: boolean;
+  whatsapp_reason: string | null;
+  note: string;
+  templates: MetaTemplate[];
+  sources: { value: string; label: string }[];
+  media: { id: string; filename: string; kind: string }[];
+  button_actions: { value: string; label: string }[];
+}
+
+export interface TemplatePreview {
+  ok: boolean;
+  text?: string;
+  code?: string;
+  message?: string;
+  buttons?: { title: string }[];
+  problems: Problem[];
+  example_customer?: boolean;
+}
+
+export interface ConsentEvent {
+  at: string; status: "granted" | "revoked"; source: string; scope: string; evidence: string; reason: string; by: string | null;
+}
+
+export interface ConsentView {
+  contact_id: string;
+  marketing: boolean;
+  opted_out: boolean;
+  label: string;
+  since: string | null;
+  source: string | null;
+  history: ConsentEvent[];
+}
+
+export type FollowupTrigger = "no_reply" | "stage_stuck" | "callback_due" | "date_approaching" | "offer_expiring";
+
+export interface FollowupRuleInput {
+  name: string;
+  enabled: boolean;
+  trigger: FollowupTrigger;
+  delay_minutes: number;
+  date_field: string;
+  at_time: string;
+  stages: string[];
+  campaign_ids: string[];
+  purpose: "service" | "marketing";
+  saved_message_id: string | null;
+  template_id: string | null;
+  max_attempts: number;
+  cancel_on_reply: boolean | null;
+  quiet_start: string;
+  quiet_end: string;
+}
+
+export interface FollowupRule extends FollowupRuleInput {
+  id: string;
+  trigger_words: string;
+  cancel_on_reply: boolean;
+  created_at: string;
+  updated_at: string;
+  counts: Record<string, number>;
+}
+
+export type FollowupStatus = "scheduled" | "claimed" | "sent" | "cancelled" | "skipped" | "failed" | "uncertain";
+
+export interface Followup {
+  id: string;
+  rule_id: string;
+  rule: string;
+  conversation_id: string;
+  lead_id: string | null;
+  customer: string;
+  test_chat: boolean;
+  attempt: number;
+  due_at: string;
+  status: FollowupStatus;
+  kind: string | null;
+  reason_code: string | null;
+  reason: string | null;
+  sent_at: string | null;
+  replied_at: string | null;
+  finished_at: string | null;
+  created_at: string;
+  message_id: string | null;
+}
+
+export interface BroadcastAudience {
+  data: DataScope;
+  stages?: string[];
+  campaign_ids?: string[];
+  offering_ids?: string[];
+  conditions?: { field: string; op: string; value?: unknown }[];
+}
+
+export interface BroadcastInput {
+  name: string;
+  template_id: string | null;
+  audience: BroadcastAudience;
+  variables?: Record<string, VariableSource>;
+  per_minute: number;
+}
+
+export interface BroadcastStats {
+  recipients: number; pending: number; sent: number; delivered: number; read: number; replied: number;
+  failed: number; uncertain: number; skipped: number; cancelled: number; unsubscribed: number;
+  skipped_reasons: { code: string; reason: string; count: number }[];
+}
+
+export interface Broadcast {
+  id: string;
+  name: string;
+  status: "draft" | "scheduled" | "sending" | "completed" | "cancelled";
+  template_id: string | null;
+  template: string | null;
+  audience: BroadcastAudience;
+  variables: Record<string, VariableSource>;
+  per_minute: number;
+  scheduled_at: string | null;
+  confirmed_by: string | null;
+  confirmed_at: string | null;
+  confirmed_recipients: number | null;
+  started_at: string | null;
+  completed_at: string | null;
+  cancelled_at: string | null;
+  created_at: string;
+  stats?: BroadcastStats;
+  note?: string;
+}
+
+export interface BroadcastRecipient {
+  id: string; customer: string; test_chat: boolean; conversation_id: string | null; status: string;
+  message_status: string | null; delivered_at: string | null; read_at: string | null; replied_at: string | null;
+  sent_at: string | null; reason_code: string | null; reason: string;
+}
+
+export interface BroadcastDetail extends Broadcast { recipients: BroadcastRecipient[] }
+
+export interface BroadcastPreview {
+  matched: number;
+  eligible: number;
+  template_problem: Problem | null;
+  excluded: { code: string; reason: string; count: number }[];
+  recipients: { contact_id: string; customer: string; conversation_id: string; text: string }[];
+  left_out: { contact_id: string; customer: string; code: string; reason: string }[];
+  data: DataScope;
+  data_note: string;
+  throttle: { per_minute: number; daily_limit: number; quiet_hours: string };
+}
+
+export interface ChatAutomation {
+  consent: ConsentView;
+  window_open: boolean;
+  window_closes_at: string | null;
+  promotions_paused_at: string | null;
+  followups: { id: string; rule: string; status: FollowupStatus; due_at: string; attempt: number; reason: string | null; sent_at: string | null; replied_at: string | null }[];
+  broadcasts: { id: string; name: string; status: string; sent_at: string | null; replied_at: string | null; reason: string | null }[];
+  templates: { id: string; name: string; language: string; category: string | null; marketing: boolean; allowed: boolean }[];
+}
+
+export interface FollowupMetrics {
+  scheduled_now: number; sent: number; replied: number; reply_rate: number | null; cancelled: number;
+  skipped: number; failed: number; stopped_reasons: { code: string; reason: string; count: number }[];
+}
+
+export interface BroadcastMetrics {
+  started: number; sent: number; delivered: number; read: number; replied: number; unsubscribed: number;
+  reply_rate: number | null;
 }

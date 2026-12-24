@@ -27,6 +27,7 @@ import SegmentedControl from "@/components/shared/SegmentedControl";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { Table, TableWrap, Td, Th } from "@/components/shared/Table";
 import WhatsAppBubble from "@/components/sales/WhatsAppBubble";
+import { DataScopeToggle, TestDataBanner } from "@/components/sales/Stats";
 import { useAgentStore } from "@/stores/agentStore";
 import {
   campaignQrUrl,
@@ -41,6 +42,7 @@ import {
   CAMPAIGN_SOURCES,
   type Campaign,
   type CampaignAnalytics,
+  type DataScope,
   type CampaignInput,
   type CampaignLink,
   type CampaignState,
@@ -728,14 +730,15 @@ const COLUMNS: { key: keyof CampaignAnalytics["campaigns"][number]; label: strin
 
 function Performance({ agentId }: { agentId: string }) {
   const [range, setRange] = useState<"all" | "30" | "7">("all");
+  const [scope, setScope] = useState<DataScope>("real");
   const [data, setData] = useState<CampaignAnalytics | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setData(null);
     const since = range === "all" ? undefined : new Date(Date.now() - Number(range) * 86400000).toISOString();
-    campaignsApi.analytics(agentId, { since }).then(setData).catch((e) => setError(errorText(e, "Could not load performance.")));
-  }, [agentId, range]);
+    campaignsApi.analytics(agentId, { since, data: scope }).then(setData).catch((e) => setError(errorText(e, "Could not load performance.")));
+  }, [agentId, range, scope]);
 
   if (error) return <p className="text-sm text-danger">{error}</p>;
   if (!data) return <LoadingSpinner />;
@@ -755,8 +758,10 @@ function Performance({ agentId }: { agentId: string }) {
             { value: "7", label: "Last 7 days" },
           ]}
         />
+        <DataScopeToggle value={scope} onChange={setScope} />
         <p className="text-xs text-text-dim">{data.note}</p>
       </div>
+      <TestDataBanner scope={scope} note={data.data_note} />
 
       {data.campaigns.length === 0 ? (
         <EmptyState icon={<BarChart3 size={20} />} title="No campaigns yet" description="Create a campaign and share its link. Numbers appear when customers message you through it." />

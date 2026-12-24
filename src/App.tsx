@@ -27,9 +27,12 @@ import ChannelConfigPage from "@/pages/ChannelConfigPage";
 import SalesConversationsPage from "@/pages/SalesConversationsPage";
 import SalesTestChatPage from "@/pages/SalesTestChatPage";
 import SalesMessagesPage from "@/pages/SalesMessagesPage";
+import SalesFollowupsPage from "@/pages/SalesFollowupsPage";
+import SalesBroadcastsPage from "@/pages/SalesBroadcastsPage";
 import SalesCatalogPage from "@/pages/SalesCatalogPage";
 import SalesCampaignsPage from "@/pages/SalesCampaignsPage";
 import SalesLeadsPage from "@/pages/SalesLeadsPage";
+import SalesOverviewPage from "@/pages/SalesOverviewPage";
 import SalesSettingsPage from "@/pages/SalesSettingsPage";
 
 export default function App() {
@@ -140,10 +143,34 @@ export default function App() {
             }
           />
           <Route
+            path="sales-followups"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesFollowupsPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-broadcasts"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesBroadcastsPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
             path="sales-catalog"
             element={
               <AgentTypeGate allow={["sales"]}>
                 <SalesCatalogPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-overview"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesOverviewPage />
               </AgentTypeGate>
             }
           />
