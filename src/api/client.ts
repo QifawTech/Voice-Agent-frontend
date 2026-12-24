@@ -8,6 +8,15 @@ const client = axios.create({
 });
 
 client.interceptors.request.use((config) => {
+  // Signing in or creating an account must work even when the browser still
+  // holds an expired session. These endpoints do not use the existing token.
+  if (
+    config.url === "/api/v1/auth/login" ||
+    config.url === "/api/v1/auth/register"
+  ) {
+    return config;
+  }
+
   const { token, isTokenExpired, logout } = useAuthStore.getState();
   if (token && isTokenExpired()) {
     logout();
