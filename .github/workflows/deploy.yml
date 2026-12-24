@@ -41,21 +41,38 @@ jobs:
     needs: build-and-push
     runs-on: ubuntu-latest
     steps:
+      # The server has no AWS CLI, so it cannot log in to ECR itself. This
+      # runner has the AWS credentials: it fetches the ECR password (valid
+      # 12 hours) and hands it to the server, which only needs docker.
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Get ECR password
+        id: ecr
+        run: |
+          PASSWORD=$(aws ecr get-login-password --region ${{ secrets.AWS_REGION }})
+          echo "::add-mask::$PASSWORD"
+          echo "password=$PASSWORD" >> "$GITHUB_OUTPUT"
+
       - name: Deploy to Server via SSH
         uses: appleboy/ssh-action@master
+        env:
+          ECR_PASSWORD: ${{ steps.ecr.outputs.password }}
+          ECR_REGISTRY: 053672718028.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
+          envs: ECR_PASSWORD,ECR_REGISTRY
           script: |
             # Stop at the first failure, so a failed pull fails the job instead
             # of quietly restarting the old image and reporting success.
             set -e
-            # The registry is built here, not taken from build-and-push: GitHub
-            # drops that job output because it contains a secret (the region),
-            # so it arrived empty and docker logged in to the wrong registry.
-            REGISTRY=053672718028.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
-            aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | docker login --username AWS --password-stdin "$REGISTRY"
+            echo "$ECR_PASSWORD" | docker login --username AWS --password-stdin "$ECR_REGISTRY"
             cd ~/voice-infra
             docker compose pull frontend
             docker compose up -d --force-recreate frontend
