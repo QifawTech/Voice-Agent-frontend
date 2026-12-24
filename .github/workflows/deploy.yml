@@ -48,7 +48,14 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           script: |
-            aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | docker login --username AWS --password-stdin ${{ needs.build-and-push.outputs.registry }}
+            # Stop at the first failure, so a failed pull fails the job instead
+            # of quietly restarting the old image and reporting success.
+            set -e
+            # The registry is built here, not taken from build-and-push: GitHub
+            # drops that job output because it contains a secret (the region),
+            # so it arrived empty and docker logged in to the wrong registry.
+            REGISTRY=053672718028.dkr.ecr.${{ secrets.AWS_REGION }}.amazonaws.com
+            aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | docker login --username AWS --password-stdin "$REGISTRY"
             cd ~/voice-infra
             docker compose pull frontend
             docker compose up -d --force-recreate frontend
