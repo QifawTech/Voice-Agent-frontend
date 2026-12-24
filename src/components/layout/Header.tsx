@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { Menu, AudioLines, ShieldCheck } from "lucide-react";
+import { Menu, ShieldCheck } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { titleFor } from "./nav";
 
@@ -13,7 +13,7 @@ export default function Header({ onMenuClick }: Props) {
   const isSuperAdmin = user?.role === "super_admin";
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-bg/90 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border/60 bg-bg/30 px-4 backdrop-blur-md sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-2">
         <button
           onClick={onMenuClick}
@@ -24,8 +24,8 @@ export default function Header({ onMenuClick }: Props) {
         </button>
 
         {/* Brand stands in for the hidden rail on small screens */}
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-on-accent lg:hidden">
-          <AudioLines size={15} strokeWidth={2.25} />
+        <div aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-accent lg:hidden">
+          <span className="h-3 w-3 rounded-full bg-voice" />
         </div>
 
         <nav aria-label="Breadcrumb" className="hidden min-w-0 items-center gap-2 text-sm lg:flex">

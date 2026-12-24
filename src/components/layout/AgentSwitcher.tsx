@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronDown, Plus, PhoneIncoming, PhoneOutgoing } from "lucide-react";
+import { ChevronDown, Plus } from "lucide-react";
 import { useAgentStore } from "@/stores/agentStore";
+import { homeFor as agentHome } from "@/components/layout/nav";
 import { cn } from "@/lib/utils";
+import { AGENT_TYPE_INFO, AgentTypeIcon } from "@/lib/agentTypes";
 import type { Agent } from "@/types/reminder";
 
 /**
@@ -15,20 +17,10 @@ import type { Agent } from "@/types/reminder";
  * something else.
  */
 
+// One rule for where an agent opens, shared with the page gate. This used to
+// send payment-reminder agents to the restaurant dashboard.
 function homeFor(agent: Agent): string {
-  return agent.type === "nudge"
-    ? `/a/${agent.slug}/reminders`
-    : `/a/${agent.slug}/dashboard`;
-}
-
-function DirectionIcon({ type }: { type: Agent["type"] }) {
-  // The one idea the whole model rests on: a restaurant agent waits for a
-  // call, a reminder agent makes one.
-  return type === "restaurant" ? (
-    <PhoneIncoming size={14} className="shrink-0 text-text-dim" strokeWidth={2} />
-  ) : (
-    <PhoneOutgoing size={14} className="shrink-0 text-text-dim" strokeWidth={2} />
-  );
+  return agentHome(agent.type, agent.slug);
 }
 
 interface Props {
@@ -101,9 +93,14 @@ export default function AgentSwitcher({ needsAttention }: Props) {
           "text-left text-sm font-medium text-text transition-colors hover:bg-bg-hover",
         )}
       >
-        {current && <DirectionIcon type={current.type} />}
-        <span className="min-w-0 flex-1 truncate">
-          {current?.name ?? "Choose an agent"}
+        {current && <AgentTypeIcon type={current.type} />}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{current?.name ?? "Choose an agent"}</span>
+          {current && (
+            <span className="block truncate text-xs font-normal text-text-dim">
+              {AGENT_TYPE_INFO[current.type].title}
+            </span>
+          )}
         </span>
         {elsewhereNeedsAttention && (
           <span
@@ -124,7 +121,7 @@ export default function AgentSwitcher({ needsAttention }: Props) {
       {open && (
         <div
           role="menu"
-          className="absolute left-3 right-3 z-50 mt-1 overflow-hidden rounded-ctl border border-border bg-bg-card shadow-lg"
+          className="absolute left-3 z-50 mt-1 w-80 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-ctl border border-border bg-bg-card shadow-lg"
         >
           {agents.map((agent) => {
             const isCurrent = agent.slug === currentSlug;
@@ -139,14 +136,21 @@ export default function AgentSwitcher({ needsAttention }: Props) {
                   navigate(homeFor(agent));
                 }}
                 className={cn(
-                  "flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors",
+                  "flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm transition-colors",
                   isCurrent
                     ? "bg-accent/10 text-accent"
                     : "text-text-muted hover:bg-bg-hover hover:text-text",
                 )}
               >
-                <DirectionIcon type={agent.type} />
-                <span className="min-w-0 flex-1 truncate">{agent.name}</span>
+                <AgentTypeIcon type={agent.type} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{agent.name}</span>
+                  {/* What it does, so "tution fees" and "personal assistant"
+                      can be told apart without opening each one. */}
+                  <span className="block text-xs leading-snug text-text-dim">
+                    {AGENT_TYPE_INFO[agent.type].title} · {AGENT_TYPE_INFO[agent.type].does}
+                  </span>
+                </span>
                 {overdue && !isCurrent && (
                   <span className="h-2 w-2 shrink-0 rounded-full bg-danger" />
                 )}

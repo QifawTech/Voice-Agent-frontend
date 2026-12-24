@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   BellRing,
@@ -27,6 +27,7 @@ import type {
   Delivery,
   OccurrenceStatus,
 } from "@/types/reminder";
+import { cn } from "@/lib/utils";
 
 /**
  * What is coming, and what was missed.
@@ -74,6 +75,8 @@ function statusTone(status: OccurrenceStatus) {
       return "danger" as const;
     case "sent":
       return "info" as const;
+    case "claimed":
+      return "voice" as const;
     case "snoozed":
       return "warning" as const;
     default:
@@ -225,8 +228,46 @@ interface RowProps {
   showDay: boolean;
 }
 
+/**
+ * The status at the right of a row. "Done" is the moment a family member is
+ * waiting for, so it gets the green tick instead of a word badge — and the
+ * tick pops only when it turns done while you are watching, not on every
+ * page load.
+ */
+function StatusMark({ status }: { status: OccurrenceStatus }) {
+  const first = useRef(status);
+  const justDone = status === "done" && first.current !== "done";
+
+  if (status === "done") {
+    return (
+      <span className="inline-flex items-center gap-2 text-xs font-semibold text-success">
+        <span
+          className={cn(
+            "flex h-7 w-7 items-center justify-center rounded-full bg-success text-white",
+            justDone && "tick-pop shadow-[0_0_0_5px_rgba(21,128,61,0.12)]",
+          )}
+        >
+          <Check size={15} strokeWidth={3} aria-hidden />
+        </span>
+        Done
+      </span>
+    );
+  }
+
+  if (status === "claimed") {
+    return (
+      <Badge tone="voice" icon={<span aria-hidden className="live-dot mr-0.5 h-1.5 w-1.5 rounded-full bg-voice" />}>
+        {statusWord(status)}
+      </Badge>
+    );
+  }
+
+  return <Badge tone={statusTone(status)}>{statusWord(status)}</Badge>;
+}
+
 function Row({ item, busy, onDone, onSnooze, showDay }: RowProps) {
   const { occurrence } = item;
+  const { slug } = useParams<{ slug: string }>();
   const closed = ["done", "missed", "cancelled"].includes(occurrence.status);
   const [open, setOpen] = useState(false);
 
@@ -237,9 +278,14 @@ function Row({ item, busy, onDone, onSnooze, showDay }: RowProps) {
 
   return (
     <li>
-      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
+      <div
+        className={cn(
+          "flex flex-col gap-3 px-4 py-3.5 transition-colors sm:flex-row sm:items-center",
+          occurrence.status === "claimed" && "bg-voice-soft/40",
+        )}
+      >
       <div className="w-24 shrink-0 tabular-nums">
-        <p className="text-sm font-semibold text-text">
+        <p className="font-display text-[15px] font-semibold text-text">
           {timeOf(occurrence.local_due_at)}
         </p>
         {showDay && (
@@ -248,8 +294,17 @@ function Row({ item, busy, onDone, onSnooze, showDay }: RowProps) {
       </div>
 
       <div className="min-w-0 flex-1">
+        {/* The title is the way in to editing the reminder. Without it, a
+            reminder saved with the wrong time could only be deleted, never
+            fixed. */}
         <p className="truncate text-sm font-medium text-text">
-          {item.reminder_title}
+          <Link
+            to={`/a/${slug}/reminders/${occurrence.reminder_id}`}
+            title="Edit this reminder"
+            className="hover:text-accent hover:underline"
+          >
+            {item.reminder_title}
+          </Link>
         </p>
         <p className="truncate text-xs text-text-dim">
           for {item.person_name} · {item.channel_ladder.join(" → ")}
@@ -261,9 +316,7 @@ function Row({ item, busy, onDone, onSnooze, showDay }: RowProps) {
         )}
       </div>
 
-      <Badge tone={statusTone(occurrence.status)}>
-        {statusWord(occurrence.status)}
-      </Badge>
+      <StatusMark status={occurrence.status} />
 
       <div className="flex shrink-0 gap-2">
         {!closed && (
@@ -333,8 +386,8 @@ function Group({
     <section
       className={
         urgent
-          ? "overflow-hidden rounded-xl border border-danger/30 bg-bg-card"
-          : "overflow-hidden rounded-xl border border-border bg-bg-card"
+          ? "animate-fade-up overflow-hidden rounded-card border border-danger/30 bg-bg-card"
+          : "animate-fade-up overflow-hidden rounded-card border border-border bg-bg-card"
       }
     >
       <div

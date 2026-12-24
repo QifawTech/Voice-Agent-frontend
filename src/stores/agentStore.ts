@@ -28,6 +28,8 @@ interface AgentState {
   /** Added after creating one, so the switcher updates without a refetch. */
   add: (agent: Agent) => void;
   replace: (agent: Agent) => void;
+  /** After deleting one, so the switcher forgets it without a refetch. */
+  remove: (agentId: string) => void;
   reset: () => void;
 }
 
@@ -68,6 +70,9 @@ export const useAgentStore = create<AgentState>((set, get) => ({
     set((s) => ({
       agents: s.agents.map((a) => (a.id === agent.id ? agent : a)),
     })),
+
+  remove: (agentId) =>
+    set((s) => ({ agents: s.agents.filter((a) => a.id !== agentId) })),
 
   reset: () => set({ agents: [], currentSlug: null, loaded: false }),
 }));

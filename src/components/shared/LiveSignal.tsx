@@ -18,7 +18,7 @@ export default function LiveSignal({ label = "Live", className }: Props) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-chip border border-accent/25 bg-accent/10 px-2.5 py-1",
+        "inline-flex items-center gap-2 rounded-full border border-voice/25 bg-voice-soft px-2.5 py-1",
         className,
       )}
     >
@@ -27,7 +27,7 @@ export default function LiveSignal({ label = "Live", className }: Props) {
           <span key={i} className="eq-bar h-full" style={{ animationDelay: d }} />
         ))}
       </span>
-      <span className="text-xs font-medium text-accent-light">{label}</span>
+      <span className="text-xs font-medium text-voice-ink">{label}</span>
     </span>
   );
 }

@@ -1,10 +1,12 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import DashboardLayout from "@/components/layout/DashboardLayout";
+import AgentTypeGate from "@/components/layout/AgentTypeGate";
 import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
 import RegisterPage from "@/pages/RegisterPage";
 import IntegrationGuidePage from "@/pages/IntegrationGuidePage";
 import DashboardPage from "@/pages/DashboardPage";
+import DashboardRoute from "@/pages/DashboardRoute";
 import AccountsPage from "@/pages/AccountsPage";
 import AccountDetailPage from "@/pages/AccountDetailPage";
 import ConversationsPage from "@/pages/ConversationsPage";
@@ -15,10 +17,13 @@ import SettingsPage from "@/pages/SettingsPage";
 import AgentPickerPage from "@/pages/AgentPickerPage";
 import RemindersAgendaPage from "@/pages/RemindersAgendaPage";
 import ReminderFormPage from "@/pages/ReminderFormPage";
+import MyRemindersPage from "@/pages/MyRemindersPage";
 import PeoplePage from "@/pages/PeoplePage";
 import OutstandingPage from "@/pages/OutstandingPage";
 import CustomersPage from "@/pages/CustomersPage";
 import InvoicesPage from "@/pages/InvoicesPage";
+import AgentConfigRoute from "@/pages/AgentConfigRoute";
+import ChannelConfigPage from "@/pages/ChannelConfigPage";
 
 export default function App() {
   return (
@@ -32,7 +37,7 @@ export default function App() {
         <Route path="/guide/:token" element={<IntegrationGuidePage />} />
 
         <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard" element={<DashboardRoute />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/accounts/:id" element={<AccountDetailPage />} />
           <Route path="/conversations" element={<ConversationsPage />} />
@@ -51,19 +56,116 @@ export default function App() {
           agent on a cold load, before any click has happened.
         */}
         <Route path="/a/:slug" element={<DashboardLayout />}>
-          <Route path="dashboard" element={<DashboardPage />} />
+          <Route
+            path="dashboard"
+            element={
+              <AgentTypeGate allow={["restaurant"]}>
+                <DashboardPage />
+              </AgentTypeGate>
+            }
+          />
 
           {/* Nudge */}
-          <Route path="reminders" element={<RemindersAgendaPage />} />
-          <Route path="reminders/new" element={<ReminderFormPage />} />
-          <Route path="reminders/:reminderId" element={<ReminderFormPage />} />
-          <Route path="people" element={<PeoplePage />} />
+          <Route
+            path="reminders"
+            element={
+              <AgentTypeGate allow={["nudge"]}>
+                <RemindersAgendaPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="my-reminders"
+            element={
+              <AgentTypeGate allow={["nudge"]}>
+                <MyRemindersPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="reminders/new"
+            element={
+              <AgentTypeGate allow={["nudge"]}>
+                <ReminderFormPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="reminders/:reminderId"
+            element={
+              <AgentTypeGate allow={["nudge"]}>
+                <ReminderFormPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="people"
+            element={
+              <AgentTypeGate allow={["nudge"]}>
+                <PeoplePage />
+              </AgentTypeGate>
+            }
+          />
 
           {/* Vasool */}
-          <Route path="outstanding" element={<OutstandingPage />} />
-          <Route path="invoices" element={<InvoicesPage />} />
-          <Route path="invoices/new" element={<InvoicesPage />} />
-          <Route path="customers" element={<CustomersPage />} />
+          <Route
+            path="outstanding"
+            element={
+              <AgentTypeGate allow={["vasool"]}>
+                <OutstandingPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="invoices"
+            element={
+              <AgentTypeGate allow={["vasool"]}>
+                <InvoicesPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="invoices/new"
+            element={
+              <AgentTypeGate allow={["vasool"]}>
+                <InvoicesPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="customers"
+            element={
+              <AgentTypeGate allow={["vasool"]}>
+                <CustomersPage />
+              </AgentTypeGate>
+            }
+          />
+
+          {/*
+            Every agent's own settings. Nudge and Vasool: where reminders are
+            sent from. Restaurant: its API, voice, tools and widget.
+          */}
+          <Route
+            path="config"
+            element={
+              <AgentTypeGate allow={["nudge", "vasool", "restaurant"]}>
+                <AgentConfigRoute />
+              </AgentTypeGate>
+            }
+          />
+
+          {/*
+            Where Nudge and Vasool send from: WhatsApp, email, phone. Not for
+            a restaurant, which answers calls rather than placing them.
+          */}
+          <Route
+            path="channels"
+            element={
+              <AgentTypeGate allow={["nudge", "vasool"]}>
+                <ChannelConfigPage />
+              </AgentTypeGate>
+            }
+          />
 
           {/*
             The restaurant pages, same components as the flat routes above.
@@ -73,11 +175,46 @@ export default function App() {
             reads "no agent", and the sidebar throws you back to the
             account-level menu.
           */}
-          <Route path="conversations" element={<ConversationsPage />} />
-          <Route path="orders" element={<OrdersPage />} />
-          <Route path="voice-test" element={<VoiceTestPage />} />
-          <Route path="widget" element={<WidgetPreviewPage />} />
-          <Route path="integration-guide" element={<IntegrationGuidePage />} />
+          <Route
+            path="conversations"
+            element={
+              <AgentTypeGate allow={["restaurant"]}>
+                <ConversationsPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="orders"
+            element={
+              <AgentTypeGate allow={["restaurant"]}>
+                <OrdersPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="voice-test"
+            element={
+              <AgentTypeGate allow={["restaurant"]}>
+                <VoiceTestPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="widget"
+            element={
+              <AgentTypeGate allow={["restaurant"]}>
+                <WidgetPreviewPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="integration-guide"
+            element={
+              <AgentTypeGate allow={["restaurant"]}>
+                <IntegrationGuidePage />
+              </AgentTypeGate>
+            }
+          />
         </Route>
 
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

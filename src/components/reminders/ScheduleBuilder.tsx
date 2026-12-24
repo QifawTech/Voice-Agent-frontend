@@ -9,8 +9,13 @@ import type { ScheduleKind } from "@/types/reminder";
  * third one later means rewriting occurrence generation:
  *
  *   repeating   electricity bill, 5th of every month   -> a repeat rule
+ *   once        dentist on 14 January, 10:30           -> a date, optional warnings
  *   expiry      passport expires 12 March 2027         -> a date plus warnings
  *   balance     FASTag running low                     -> not built yet
+ *
+ * A preset can carry a rule this control has no words for ("08:00 and 20:00
+ * every day", "every six months on the 1st"). That rule is kept exactly as it
+ * is, shown in the server's plain words, until the owner picks another one.
  *
  * So this control speaks plain English and emits the rule. The expiry shape is
  * the one people get wrong: a passport reminder ON the expiry day is useless,
@@ -57,6 +62,29 @@ const WARNING_CHOICES = [
 ];
 
 const DEFAULT_WARNINGS = [270, 90, 30, 0];
+
+// A one-time reminder warns nobody by default: the dentist on the 14th is
+// usually wanted on the day. The owner adds a day or a week before if useful.
+const ONCE_WARNING_CHOICES = [
+  { days: 7, label: "1 week before" },
+  { days: 3, label: "3 days before" },
+  { days: 1, label: "1 day before" },
+];
+
+function daysLabel(days: number): string {
+  if (days === 0) return "On the day";
+  if (days === 1) return "1 day before";
+  if (days % 30 === 0) return `${days / 30} month${days === 30 ? "" : "s"} before`;
+  if (days % 7 === 0) return `${days / 7} week${days === 7 ? "" : "s"} before`;
+  return `${days} days before`;
+}
+
+/** The standard chips, plus any day a preset chose that is not among them. */
+function warningChoices(base: { days: number; label: string }[], chosen: number[]) {
+  const known = new Set(base.map((c) => c.days));
+  const extra = chosen.filter((d) => !known.has(d)).map((d) => ({ days: d, label: daysLabel(d) }));
+  return [...base, ...extra].sort((a, b) => b.days - a.days);
+}
 
 /** Pull the shape back out of an rrule, so editing shows what was saved. */
 export function readRrule(rrule: string | null): {
@@ -107,15 +135,29 @@ function buildRrule(repeat: Repeat, weekday: string, monthday: number): string {
 const selectClass =
   "w-full rounded-ctl border border-border bg-bg-card px-3 py-2 text-sm text-text outline-none focus:border-accent";
 
+/** True when the rule is one this control can show and rebuild exactly. */
+export function isSimpleRrule(rrule: string | null): boolean {
+  if (!rrule) return true;
+  const { repeat, weekday, monthday } = readRrule(rrule);
+  return buildRrule(repeat, weekday, monthday) === rrule.toUpperCase();
+}
+
 interface Props {
   value: ScheduleValue;
   onChange: (next: ScheduleValue) => void;
   /** Server-side complaint about the schedule, shown on the right control. */
   error?: string;
+  /** The server's plain words for the current rule, when it has them. */
+  describedAs?: string | null;
 }
 
-export default function ScheduleBuilder({ value, onChange, error }: Props) {
+const KIND_BUTTON_ON = "rounded-ctl border border-accent bg-accent/10 px-3 py-2.5 text-left";
+const KIND_BUTTON_OFF =
+  "rounded-ctl border border-border bg-bg-card px-3 py-2.5 text-left hover:border-border-light";
+
+export default function ScheduleBuilder({ value, onChange, error, describedAs }: Props) {
   const { repeat, weekday, monthday } = readRrule(value.rrule);
+  const custom = value.schedule_kind === "repeating" && !isSimpleRrule(value.rrule);
 
   function setRepeating(next: Partial<{ repeat: Repeat; weekday: string; monthday: number }>) {
     const r = next.repeat ?? repeat;
@@ -131,7 +173,8 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
   }
 
   function toggleWarning(days: number) {
-    const current = value.warn_before_days ?? DEFAULT_WARNINGS;
+    const current =
+      value.warn_before_days ?? (value.schedule_kind === "expiry" ? DEFAULT_WARNINGS : []);
     const next = current.includes(days)
       ? current.filter((d) => d !== days)
       : [...current, days].sort((a, b) => b - a);
@@ -141,7 +184,7 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
   return (
     <div className="space-y-4">
       <Field label="What kind of reminder is this?">
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 sm:grid-cols-3">
           <button
             type="button"
             onClick={() =>
@@ -153,11 +196,10 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
                 warn_before_days: null,
               })
             }
-            className={
-              value.schedule_kind === "repeating"
-                ? "rounded-ctl border border-accent bg-accent/10 px-3 py-2.5 text-left"
-                : "rounded-ctl border border-border bg-bg-card px-3 py-2.5 text-left hover:border-border-light"
-            }
+            // Without aria-pressed a screen reader announces two identical
+            // buttons and never says which one is chosen.
+            aria-pressed={value.schedule_kind === "repeating"}
+            className={value.schedule_kind === "repeating" ? KIND_BUTTON_ON : KIND_BUTTON_OFF}
           >
             <span className="block text-sm font-medium text-text">
               It happens again and again
@@ -172,17 +214,37 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
             onClick={() =>
               onChange({
                 ...value,
+                schedule_kind: "once",
+                rrule: null,
+                due_date: value.due_date,
+                warn_before_days: value.schedule_kind === "once" ? value.warn_before_days : [],
+              })
+            }
+            aria-pressed={value.schedule_kind === "once"}
+            className={value.schedule_kind === "once" ? KIND_BUTTON_ON : KIND_BUTTON_OFF}
+          >
+            <span className="block text-sm font-medium text-text">It happens once</span>
+            <span className="block text-xs text-text-dim">
+              An appointment, a flight, a deadline
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              onChange({
+                ...value,
                 schedule_kind: "expiry",
                 rrule: null,
                 due_date: value.due_date,
-                warn_before_days: value.warn_before_days ?? DEFAULT_WARNINGS,
+                warn_before_days:
+                  value.schedule_kind === "expiry" && value.warn_before_days
+                    ? value.warn_before_days
+                    : DEFAULT_WARNINGS,
               })
             }
-            className={
-              value.schedule_kind === "expiry"
-                ? "rounded-ctl border border-accent bg-accent/10 px-3 py-2.5 text-left"
-                : "rounded-ctl border border-border bg-bg-card px-3 py-2.5 text-left hover:border-border-light"
-            }
+            aria-pressed={value.schedule_kind === "expiry"}
+            className={value.schedule_kind === "expiry" ? KIND_BUTTON_ON : KIND_BUTTON_OFF}
           >
             <span className="block text-sm font-medium text-text">
               Something expires once
@@ -198,10 +260,13 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="How often?">
             <select
-              value={repeat}
-              onChange={(e) => setRepeating({ repeat: e.target.value as Repeat })}
+              value={custom ? "custom" : repeat}
+              onChange={(e) => {
+                if (e.target.value !== "custom") setRepeating({ repeat: e.target.value as Repeat });
+              }}
               className={selectClass}
             >
+              {custom && <option value="custom">As the preset set it</option>}
               <option value="daily">Every day</option>
               <option value="weekly">Every week</option>
               <option value="monthly">Every month</option>
@@ -209,7 +274,13 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
             </select>
           </Field>
 
-          {repeat === "weekly" && (
+          {custom && (
+            <p className="self-end text-xs text-text-dim sm:col-span-1">
+              {describedAs ? `${describedAs}.` : value.rrule} Pick another option to change it.
+            </p>
+          )}
+
+          {!custom && repeat === "weekly" && (
             <Field label="Which day?">
               <select
                 value={weekday}
@@ -225,7 +296,7 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
             </Field>
           )}
 
-          {repeat === "monthly" && (
+          {!custom && repeat === "monthly" && (
             <Field
               label="Which date?"
               hint="A month without this date is skipped, not moved."
@@ -247,9 +318,15 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
       ) : (
         <div className="space-y-4">
           <Field
-            label="When does it expire?"
+            label={value.schedule_kind === "once" ? "On what date?" : "When does it expire?"}
             error={error}
-            hint={error ? undefined : "The date on the document itself."}
+            hint={
+              error
+                ? undefined
+                : value.schedule_kind === "once"
+                  ? "The day it happens: the appointment, the flight, the deadline."
+                  : "The date on the document itself."
+            }
           >
             <input
               type="date"
@@ -262,19 +339,27 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
           </Field>
 
           <Field
-            label="Warn before it does"
-            hint="A passport reminder on the expiry day is too late — most countries refuse entry with under six months left."
+            label={value.schedule_kind === "once" ? "Also remind before it (optional)" : "Warn before it does"}
+            hint={
+              value.schedule_kind === "once"
+                ? "Each warning names the date it is about, not the day it is sent."
+                : "A passport reminder on the expiry day is too late — most countries refuse entry with under six months left."
+            }
           >
             <div className="flex flex-wrap gap-2">
-              {WARNING_CHOICES.map((choice) => {
-                const on = (value.warn_before_days ?? DEFAULT_WARNINGS).includes(
-                  choice.days,
-                );
+              {warningChoices(
+                value.schedule_kind === "once" ? ONCE_WARNING_CHOICES : WARNING_CHOICES,
+                value.warn_before_days ?? [],
+              ).map((choice) => {
+                const chosen =
+                  value.warn_before_days ?? (value.schedule_kind === "expiry" ? DEFAULT_WARNINGS : []);
+                const on = chosen.includes(choice.days);
                 return (
                   <button
                     key={choice.days}
                     type="button"
                     onClick={() => toggleWarning(choice.days)}
+                    aria-pressed={on}
                     className={
                       on
                         ? "rounded-full border border-accent bg-accent/10 px-3 py-1 text-xs font-medium text-accent"
@@ -290,17 +375,20 @@ export default function ScheduleBuilder({ value, onChange, error }: Props) {
         </div>
       )}
 
-      <Field
-        label="At what time?"
-        hint="In the timezone of the person being reminded, not yours."
-      >
-        <input
-          type="time"
-          value={value.time_of_day}
-          onChange={(e) => onChange({ ...value, time_of_day: e.target.value })}
-          className={selectClass}
-        />
-      </Field>
+      {/* A rule with its own times ("08:00 and 20:00") ignores this box. */}
+      {!(custom && /BYHOUR=/i.test(value.rrule ?? "")) && (
+        <Field
+          label="At what time?"
+          hint="In the timezone of the person being reminded, not yours."
+        >
+          <input
+            type="time"
+            value={value.time_of_day}
+            onChange={(e) => onChange({ ...value, time_of_day: e.target.value })}
+            className={selectClass}
+          />
+        </Field>
+      )}
 
       {value.schedule_kind === "repeating" && error && (
         <p className="text-xs text-danger">{error}</p>

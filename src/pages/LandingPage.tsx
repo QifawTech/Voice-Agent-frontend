@@ -1,93 +1,99 @@
 import { Link } from "react-router-dom";
 import {
-  AudioLines,
-  PhoneCall,
-  Globe,
-  ShoppingCart,
+  UtensilsCrossed,
+  BellRing,
   IndianRupee,
-  BarChart3,
-  Code2,
   ArrowRight,
   Check,
-  Clock,
-  Headphones,
+  Smartphone,
+  SlidersHorizontal,
+  PhoneCall,
+  LayoutDashboard,
 } from "lucide-react";
 import Button from "@/components/shared/Button";
 
+/** Native script first, so a visitor sees their own language before English. */
 const LANGUAGES = ["English", "தமிழ் Tamil", "తెలుగు Telugu", "ಕನ್ನಡ Kannada", "മലയാളം Malayalam"];
 
-const FEATURES = [
+/**
+ * The three agents the platform runs today (AgentType: restaurant, nudge,
+ * vasool). Each card says what goes wrong without it, then what it does.
+ */
+const AGENTS = [
   {
-    icon: PhoneCall,
-    title: "Answers every call, 24/7",
-    body: "No busy tone, no missed order, no hold music. The agent picks up the first ring, every hour of every day.",
+    icon: UtensilsCrossed,
+    name: "Restaurant orders",
+    problem: "The phone rings during the dinner rush and nobody can pick up.",
+    points: [
+      "Answers every call and knows your menu",
+      "Confirms each item and reads back the total",
+      "Sends the order straight to your system",
+    ],
   },
   {
-    icon: Globe,
-    title: "Speaks your customer's language",
-    body: "English, Tamil, Telugu, Kannada and Malayalam — the caller is understood and answered in their own tongue.",
-  },
-  {
-    icon: ShoppingCart,
-    title: "Knows your menu",
-    body: "Connects to your ordering system, answers questions about items, and places real orders — not a message to call back.",
+    icon: BellRing,
+    name: "Care reminders",
+    problem: "Amma lives alone, has a basic phone, and forgets her 9pm tablet.",
+    points: [
+      "Calls her in Tamil at the right time, every day",
+      "Calls again if she doesn't answer",
+      "Her son sees a green tick when she confirms",
+    ],
   },
   {
     icon: IndianRupee,
-    title: "Collects payment",
-    body: "Confirms the order and takes a UPI payment in the same call, so the kitchen gets a paid ticket.",
-  },
-  {
-    icon: BarChart3,
-    title: "Every conversation, measured",
-    body: "Live analytics for orders, revenue, conversion and your top items — with the full transcript of each call.",
-  },
-  {
-    icon: Code2,
-    title: "Add it anywhere",
-    body: "A drop-in website widget or a phone number. One API key per account, multi-tenant from day one.",
+    name: "Payment collection",
+    problem: "Customers owe you money, and chasing them takes your whole afternoon.",
+    points: [
+      "Reminds customers about unpaid invoices",
+      "Speaks politely, in their own language",
+      "Shows you who has paid and who still owes",
+    ],
   },
 ];
 
 const STEPS = [
   {
     k: "01",
-    title: "A customer calls",
-    body: "They speak naturally, in their own language — no menus to press, no app to download.",
+    icon: SlidersHorizontal,
+    title: "Set it up once",
+    body: "Pick the agent, the language and the voice. Add your menu, your reminders or your invoices.",
   },
   {
     k: "02",
-    title: "The agent takes the order",
-    body: "It understands your menu, answers questions, confirms each item and reads back the running total.",
+    icon: PhoneCall,
+    title: "It makes or takes the call",
+    body: "A real phone call, on any phone. Nobody has to install an app or press number buttons.",
   },
   {
     k: "03",
-    title: "It lands in your system",
-    body: "The order and payment are pushed to your backend and logged in your dashboard, ready for the kitchen.",
+    icon: LayoutDashboard,
+    title: "You see what happened",
+    body: "An order placed, a tablet taken, a payment promised. Every call has its full transcript.",
   },
 ];
 
-const STATS = [
+const FACTS = [
+  { value: "3", label: "Agents, one dashboard" },
   { value: "5", label: "Indian languages" },
-  { value: "24/7", label: "Always answering" },
-  { value: "<1s", label: "To pick up" },
-  { value: "100%", label: "Calls transcribed" },
+  { value: "24/7", label: "Calls at any hour" },
+  { value: "Any", label: "Phone works, even basic ones" },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-bg text-text">
+    <div className="min-h-screen overflow-x-hidden bg-bg text-text">
       {/* ── Nav ─────────────────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-bg/80 backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-border/40 bg-bg/40 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="grid h-9 w-9 place-items-center rounded-xl border border-accent/25 bg-accent/10">
-              <AudioLines size={18} strokeWidth={2} className="text-accent-light" />
+            <div aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent">
+              <span className="h-3.5 w-3.5 rounded-full bg-voice" />
             </div>
-            <span className="font-display text-lg font-semibold tracking-tight">Voice Agent</span>
+            <span className="font-display text-lg font-bold tracking-tight">Voice Agent</span>
           </div>
-          <nav className="hidden items-center gap-8 text-sm text-text-muted md:flex">
-            <a href="#features" className="transition-colors hover:text-text">Features</a>
+          <nav className="hidden items-center gap-8 text-sm font-medium text-text-muted md:flex">
+            <a href="#agents" className="transition-colors hover:text-text">Agents</a>
             <a href="#how" className="transition-colors hover:text-text">How it works</a>
             <a href="#languages" className="transition-colors hover:text-text">Languages</a>
           </nav>
@@ -105,155 +111,177 @@ export default function LandingPage() {
       </header>
 
       {/* ── Hero ────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-gradient-to-b from-accent/[0.08] to-transparent" />
-        <div aria-hidden className="grid-bg pointer-events-none absolute inset-x-0 top-0 h-[520px] opacity-60" />
+      <section className="relative -mt-16 pt-16">
+        {/* Saffron-and-peacock sunrise. Landing only; the app uses the
+            softer marigold glow so it doesn't tire people out all day. */}
+        <div aria-hidden className="glow-sunrise absolute inset-x-0 top-0 -z-0 h-[760px]" />
 
-        <div className="animate-fade-up relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:py-24">
-          {/* Copy */}
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-chip border border-accent/25 bg-accent/10 px-3 py-1 text-xs font-medium text-accent-light">
-              <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/60" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
-              </span>
-              Voice ordering for restaurants
-            </span>
+        <div className="relative mx-auto max-w-4xl px-4 pb-16 pt-16 text-center sm:px-6 lg:pt-24">
+          <span
+            className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-accent/15 bg-bg-card/70 px-3.5 py-1.5 text-xs font-semibold text-text backdrop-blur"
+          >
+            <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-voice" />
+            Voice agents for Indian businesses and families
+          </span>
 
-            <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Your restaurant's phone,
-              <br />
-              answered by AI.
-            </h1>
+          <h1
+            className="animate-fade-up mt-6 text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.2rem]"
+            style={{ animationDelay: "60ms" }}
+          >
+            A voice that answers, reminds and follows up.
+            <span className="block text-voice-ink">In their own language.</span>
+          </h1>
 
-            <p className="mt-5 max-w-md text-lg leading-relaxed text-text-muted">
-              A voice agent that takes orders over the phone — in your customer's language, around
-              the clock — and drops them straight into your system, paid.
-            </p>
+          <p
+            className="animate-fade-up mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-text-muted sm:text-xl"
+            style={{ animationDelay: "120ms" }}
+          >
+            Take restaurant orders over the phone. Remind Amma to take her tablet. Follow up on
+            unpaid bills. One platform, speaking Tamil, Telugu, Kannada, Malayalam and English.
+          </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link to="/register">
-                <Button variant="primary" className="h-11 px-5" icon={<ArrowRight size={16} />}>
-                  Get started
-                </Button>
-              </Link>
-              <Link to="/login">
-                <Button variant="secondary" className="h-11 px-5" icon={<Headphones size={16} />}>
-                  See the dashboard
-                </Button>
-              </Link>
-            </div>
-
-            <p className="mt-4 flex items-center gap-2 text-sm text-text-dim">
-              <Check size={15} className="text-accent-light" />
-              Works with your existing ordering backend
-            </p>
+          <div
+            className="animate-fade-up mt-9 flex flex-wrap items-center justify-center gap-3"
+            style={{ animationDelay: "180ms" }}
+          >
+            <Link to="/register">
+              <Button variant="primary" className="h-12 rounded-full px-6 text-[15px]" icon={<ArrowRight size={16} />}>
+                Get started
+              </Button>
+            </Link>
+            <Link to="/login">
+              <Button variant="secondary" className="h-12 rounded-full bg-bg-card/80 px-6 text-[15px] backdrop-blur">
+                Open the dashboard
+              </Button>
+            </Link>
           </div>
 
-          {/* Signature artifact: a live call in progress */}
-          <div className="relative">
-            <div className="sheen rounded-card border border-border bg-bg-card p-5 shadow-pop">
-              <div className="flex items-center justify-between border-b border-border pb-3">
-                <span className="flex items-center gap-2 text-sm font-medium">
-                  <span className="relative flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success/60" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-                  </span>
-                  Live call
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="rounded-chip border border-accent/25 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent-light">
-                    தமிழ் Tamil
-                  </span>
-                  <span className="tabular flex items-center gap-1 text-xs text-text-dim">
-                    <Clock size={12} /> 00:42
-                  </span>
-                </span>
-              </div>
-
-              <div className="space-y-3 py-4">
-                <Bubble side="agent">Welcome to Spice Garden! What can I get started for you?</Bubble>
-                <Bubble side="customer">Two butter naan and one paneer tikka masala.</Bubble>
-                <Bubble side="agent">
-                  Added — 2 butter naan and 1 paneer tikka masala. That's ₹340. Anything else?
-                </Bubble>
-              </div>
-
-              {/* Order forming + agent speaking */}
-              <div className="flex items-center justify-between rounded-ctl border border-border bg-bg-subtle px-3.5 py-3">
-                <div>
-                  <p className="text-xs text-text-dim">Order total</p>
-                  <p className="tabular font-display text-lg font-semibold leading-none">₹340.00</p>
-                </div>
-                <span className="flex items-center gap-2 text-xs text-text-muted">
-                  <span aria-hidden className="flex h-4 items-end gap-[2px]">
-                    {["-0.6s", "-0.2s", "-0.45s", "-0.1s", "-0.5s"].map((d, i) => (
-                      <span key={i} className="eq-bar h-full" style={{ animationDelay: d }} />
-                    ))}
-                  </span>
-                  Agent speaking
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Capability stats ────────────────────────────────────────── */}
-      <section className="border-y border-border bg-bg-card/50">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden px-4 sm:px-6 md:grid-cols-4">
-          {STATS.map((s) => (
-            <div key={s.label} className="px-4 py-8 text-center">
-              <p className="tabular font-display text-3xl font-semibold tracking-tight">{s.value}</p>
-              <p className="mt-1 text-sm text-text-muted">{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Features ────────────────────────────────────────────────── */}
-      <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-        <div className="max-w-2xl">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Everything a good order-taker does. On every call.
-          </h2>
-          <p className="mt-4 text-lg text-text-muted">
-            Not a voicemail, not a callback — a working order-taker that understands your menu and
-            your customers.
+          <p
+            className="animate-fade-up mt-5 flex items-center justify-center gap-2 text-sm text-text-muted"
+            style={{ animationDelay: "240ms" }}
+          >
+            <Smartphone size={15} aria-hidden />
+            Works on any phone. Nobody needs to install an app.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <div
-              key={title}
-              className="sheen rounded-card border border-border bg-bg-card p-6 transition-colors hover:border-border-light"
-            >
-              <div className="grid h-10 w-10 place-items-center rounded-ctl border border-accent/25 bg-accent/10 text-accent-light">
-                <Icon size={18} />
+        {/* Signature artifact: Amma's 9pm call, playing out once on load */}
+        <div className="relative mx-auto max-w-xl px-4 pb-20 sm:px-6">
+          <div
+            className="animate-fade-up rounded-2xl border border-border bg-bg-card p-5 shadow-pop"
+            style={{ animationDelay: "300ms" }}
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+              <div className="flex items-center gap-3">
+                <span aria-hidden className="flex h-9 w-9 items-center justify-center gap-[3px] rounded-full bg-voice">
+                  {["-0.6s", "-0.2s", "-0.45s", "-0.1s"].map((d, i) => (
+                    <span key={i} className="orb-bar h-3.5 w-[3px] rounded-full bg-white" style={{ animationDelay: d }} />
+                  ))}
+                </span>
+                <div className="text-left">
+                  <p className="text-sm font-semibold">Calling Amma · Night tablet</p>
+                  <p className="text-xs text-text-dim">9:00 pm · Chennai</p>
+                </div>
               </div>
-              <h3 className="mt-4 text-base font-semibold">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-text-muted">{body}</p>
+              <span className="rounded-full bg-voice-soft px-2.5 py-1 text-xs font-semibold text-voice-ink">
+                தமிழ் Tamil
+              </span>
             </div>
+
+            <div className="space-y-3 py-4 text-left">
+              <Bubble side="agent" delay={600} translation="Amma, it's time for your 9pm tablet. Have you taken it?">
+                அம்மா, இரவு 9 மணி மாத்திரை நேரம். சாப்பிட்டீங்களா?
+              </Bubble>
+              <Bubble side="person" delay={1300} translation="Yes, I've taken it.">
+                ஆமா, சாப்பிட்டேன்.
+              </Bubble>
+            </div>
+
+            <div
+              className="animate-fade-up flex items-center gap-3 rounded-xl bg-success/10 px-3.5 py-3 text-left"
+              style={{ animationDelay: "2000ms" }}
+            >
+              <span
+                className="tick-pop flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success text-white"
+                style={{ animationDelay: "2150ms" }}
+              >
+                <Check size={16} strokeWidth={3} aria-hidden />
+              </span>
+              <div>
+                <p className="text-sm font-semibold text-success">Confirmed at 9:01</p>
+                <p className="text-xs text-text-muted">Karthik sees a green tick on his phone</p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-3 text-center text-xs text-text-dim">Example call</p>
+        </div>
+      </section>
+
+      {/* ── Facts ───────────────────────────────────────────────────── */}
+      <section className="relative border-y border-border bg-bg-card/60">
+        <dl className="mx-auto grid max-w-6xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4">
+          {FACTS.map((s) => (
+            <div key={s.label} className="px-4 py-8 text-center">
+              <dt className="sr-only">{s.label}</dt>
+              <dd className="tabular font-display text-3xl font-bold tracking-tight">{s.value}</dd>
+              <dd className="mt-1 text-sm text-text-muted">{s.label}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* ── Agents ──────────────────────────────────────────────────── */}
+      <section id="agents" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
+        <div className="max-w-2xl">
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Three jobs a phone call does best.</h2>
+          <p className="mt-4 text-lg text-text-muted">
+            Each agent is built for one job. Run one, or all three from the same dashboard.
+          </p>
+        </div>
+
+        <div className="mt-12 grid gap-4 lg:grid-cols-3">
+          {AGENTS.map(({ icon: Icon, name, problem, points }) => (
+            <article
+              key={name}
+              className="flex flex-col rounded-2xl border border-border bg-bg-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-light"
+            >
+              <div className="grid h-11 w-11 place-items-center rounded-xl bg-accent text-band-text">
+                <Icon size={20} aria-hidden />
+              </div>
+              <h3 className="mt-5 text-xl font-bold">{name}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-text-muted">{problem}</p>
+              <ul className="mt-5 space-y-2.5 border-t border-border pt-5">
+                {points.map((p) => (
+                  <li key={p} className="flex items-start gap-2.5 text-sm">
+                    <Check size={16} className="mt-0.5 shrink-0 text-success" aria-hidden />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+            </article>
           ))}
         </div>
       </section>
 
       {/* ── How it works ────────────────────────────────────────────── */}
-      <section id="how" className="border-y border-border bg-bg-card/50">
+      <section id="how" className="scroll-mt-20 border-y border-border bg-bg-card/60">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">From ring to kitchen ticket</h2>
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">How it works</h2>
           <p className="mt-4 max-w-xl text-lg text-text-muted">
-            Three steps, no app for the customer and no new hardware for you.
+            No new hardware for you. No app for the person on the other end.
           </p>
 
           <div className="mt-12 grid gap-8 md:grid-cols-3">
-            {STEPS.map((s) => (
-              <div key={s.k} className="relative">
-                <span className="tabular font-display text-sm font-semibold text-accent-light">{s.k}</span>
-                <div className="mt-2 h-px w-full bg-border" />
-                <h3 className="mt-4 text-lg font-semibold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-text-muted">{s.body}</p>
+            {STEPS.map(({ k, icon: Icon, title, body }) => (
+              <div key={k}>
+                <div className="flex items-center gap-3">
+                  <span className="grid h-10 w-10 place-items-center rounded-full bg-voice-soft text-voice-ink">
+                    <Icon size={18} aria-hidden />
+                  </span>
+                  <span className="tabular font-display text-sm font-semibold text-text-dim">{k}</span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-text-muted">{body}</p>
               </div>
             ))}
           </div>
@@ -261,20 +289,17 @@ export default function LandingPage() {
       </section>
 
       {/* ── Languages ───────────────────────────────────────────────── */}
-      <section id="languages" className="mx-auto max-w-6xl px-4 py-20 text-center sm:px-6">
-        <Globe size={28} className="mx-auto text-accent-light" />
-        <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Your customers don't switch to English. Neither should you.
+      <section id="languages" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 text-center sm:px-6">
+        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          People don't switch to English. Neither should your agent.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-text-muted">
-          The agent listens and replies in the language the caller chose — natively, not translated.
+          The agent listens and replies in the language the person speaks. Amma hears Tamil, not a
+          translation of English.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-2.5">
           {LANGUAGES.map((l) => (
-            <span
-              key={l}
-              className="rounded-chip border border-border bg-bg-card px-4 py-2 text-sm font-medium"
-            >
+            <span key={l} className="rounded-full border border-border bg-bg-card px-4 py-2 text-sm font-medium">
               {l}
             </span>
           ))}
@@ -283,19 +308,29 @@ export default function LandingPage() {
 
       {/* ── CTA band ────────────────────────────────────────────────── */}
       <section className="px-4 pb-20 sm:px-6">
-        <div className="mx-auto max-w-6xl overflow-hidden rounded-lg bg-accent px-6 py-14 text-center text-on-accent sm:py-20">
-          <h2 className="text-3xl font-semibold tracking-tight text-on-accent sm:text-4xl">
-            Let your phone take orders.
-          </h2>
-          <p className="mx-auto mt-4 max-w-md text-base text-on-accent/80">
-            Set up a voice agent for your restaurant and watch the first order come in.
-          </p>
-          <div className="mt-8 flex justify-center">
-            <Link to="/register">
-              <button className="inline-flex h-11 items-center gap-2 rounded-ctl bg-bg px-6 text-sm font-semibold text-text transition-transform active:scale-[0.98]">
+        <div className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-accent px-6 py-14 text-center text-band-text sm:py-20">
+          {/* A small sunrise inside the ink band ties the page's end to its start */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(55% 90% at 50% 125%, rgba(249,115,22,0.7) 0%, rgba(251,146,60,0.25) 45%, rgba(251,146,60,0) 75%), radial-gradient(30% 70% at 5% 120%, rgba(45,180,165,0.35) 0%, rgba(45,180,165,0) 70%), radial-gradient(30% 70% at 95% 120%, rgba(45,180,165,0.35) 0%, rgba(45,180,165,0) 70%)",
+            }}
+          />
+          <div className="relative">
+            <h2 className="text-3xl font-bold tracking-tight text-band-text sm:text-4xl">Give your phone a voice.</h2>
+            <p className="mx-auto mt-4 max-w-md text-base text-band-muted">
+              Set up your first agent and listen to its first call today.
+            </p>
+            <div className="mt-8 flex justify-center">
+              <Link
+                to="/register"
+                className="inline-flex h-12 items-center gap-2 rounded-full bg-bg px-6 text-[15px] font-semibold text-text transition-transform active:scale-[0.98]"
+              >
                 Get started <ArrowRight size={16} />
-              </button>
-            </Link>
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -303,12 +338,14 @@ export default function LandingPage() {
       {/* ── Footer ──────────────────────────────────────────────────── */}
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2 text-sm text-text-muted">
-            <AudioLines size={16} className="text-accent-light" />
+          <div className="flex items-center gap-2 text-sm font-medium text-text-muted">
+            <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-accent">
+              <span className="h-2 w-2 rounded-full bg-voice" />
+            </span>
             Voice Agent
           </div>
           <p className="text-xs text-text-dim">
-            © {new Date().getFullYear()} Voice Agent · Voice ordering for restaurants
+            © {new Date().getFullYear()} Voice Agent · Orders, reminders and collections by voice
           </p>
         </div>
       </footer>
@@ -316,19 +353,35 @@ export default function LandingPage() {
   );
 }
 
-function Bubble({ side, children }: { side: "agent" | "customer"; children: React.ReactNode }) {
+function Bubble({
+  side,
+  delay,
+  translation,
+  children,
+}: {
+  side: "agent" | "person";
+  delay: number;
+  translation: string;
+  children: React.ReactNode;
+}) {
   const isAgent = side === "agent";
   return (
-    <div className={isAgent ? "flex justify-start" : "flex justify-end"}>
+    <div
+      className={`animate-fade-up flex ${isAgent ? "justify-start" : "justify-end"}`}
+      style={{ animationDelay: `${delay}ms` }}
+    >
       <div
         className={
           isAgent
-            ? "max-w-[85%] rounded-card rounded-bl-md border border-border bg-bg-subtle px-3.5 py-2.5 text-sm"
-            : "max-w-[85%] rounded-card rounded-br-md bg-accent/10 px-3.5 py-2.5 text-sm text-text"
+            ? "max-w-[85%] rounded-2xl rounded-bl-md border border-border bg-bg-subtle px-3.5 py-2.5"
+            : "max-w-[85%] rounded-2xl rounded-br-md bg-voice-soft px-3.5 py-2.5"
         }
       >
-        <p className="mb-0.5 text-[11px] font-semibold text-text-dim">{isAgent ? "Agent" : "Customer"}</p>
-        {children}
+        <p className="mb-0.5 text-[11px] font-semibold text-text-dim">{isAgent ? "Agent" : "Amma"}</p>
+        <p lang="ta" className="text-[15px] leading-relaxed text-text">
+          {children}
+        </p>
+        <p className="mt-1 text-xs text-text-muted">{translation}</p>
       </div>
     </div>
   );

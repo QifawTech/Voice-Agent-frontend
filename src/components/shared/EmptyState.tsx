@@ -32,21 +32,13 @@ export default function EmptyState({
         className,
       )}
     >
-      <div
-        aria-hidden
-        className={cn(
-          "pointer-events-none absolute left-1/2 top-0 h-56 w-[420px] -translate-x-1/2 rounded-full blur-[90px]",
-          isDanger ? "bg-danger/10" : "bg-accent/10",
-        )}
-      />
-
       <div className="relative">
         <div
           className={cn(
-            "mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border shadow-lg",
+            "mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border",
             isDanger
-              ? "border-danger/25 bg-danger/10 text-danger shadow-danger/10"
-              : "border-accent/20 bg-accent/10 text-accent shadow-accent/10",
+              ? "border-danger/25 bg-danger/10 text-danger"
+              : "border-border bg-bg-subtle text-text",
           )}
         >
           {icon}

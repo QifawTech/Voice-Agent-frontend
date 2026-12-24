@@ -10,7 +10,7 @@ interface Props {
  * label-less — it answers "which way is this going", and the precise
  * number is already stated beside it.
  */
-export default function Sparkline({ data, color = "#0d9488", className }: Props) {
+export default function Sparkline({ data, color = "#1f1a17", className }: Props) {
   if (data.length < 2) return null;
 
   const w = 100;

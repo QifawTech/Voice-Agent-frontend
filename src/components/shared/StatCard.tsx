@@ -25,7 +25,7 @@ export default function StatCard({
   delta,
   deltaLabel,
   spark,
-  accent = "#0d9488",
+  accent = "#1f1a17",
   className,
 }: Props) {
   const hasDelta = delta != null && Number.isFinite(delta);

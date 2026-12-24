@@ -81,11 +81,19 @@ export default function WidgetPreviewPage() {
     setLoading(true);
     setError("");
 
-    Promise.all([
-      getAccount(accountId),
-      getEmbedCode(accountId).catch(() => null),
-      listSubTenants(accountId).catch(() => null),
-    ])
+    // Sub-tenants are asked for only once the account says it can have any.
+    // A single-business account always answered 409 here: caught, so nothing
+    // broke, but it left a red error in the console on every visit.
+    getAccount(accountId)
+      .then((t) =>
+        Promise.all([
+          t,
+          getEmbedCode(accountId).catch(() => null),
+          t.tenancy_type === "multi"
+            ? listSubTenants(accountId).catch(() => null)
+            : Promise.resolve(null),
+        ]),
+      )
       .then(([t, embed, subs]) => {
         if (cancelled) return;
         setAccount(t);

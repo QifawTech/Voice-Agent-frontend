@@ -5,6 +5,9 @@ import type { Account, TenancyType } from "@/types/account";
 const PENDING_KEY = "pending_tenancy_type";
 const DISMISSED_KEY = "tenancy_prompt_dismissed";
 
+/** Fired when the answer is changed somewhere else, such as the restaurant's Agent config. */
+export const TENANCY_CHANGED_EVENT = "tenancy-changed";
+
 /**
  * Resolves "has this account said whether it's single or multi account?"
  *
@@ -32,6 +35,11 @@ export function useTenancy() {
   }, []);
 
   useEffect(reload, [reload]);
+
+  useEffect(() => {
+    window.addEventListener(TENANCY_CHANGED_EVENT, reload);
+    return () => window.removeEventListener(TENANCY_CHANGED_EVENT, reload);
+  }, [reload]);
 
   /** The effective answer, from the account if it exists, else the parked one. */
   const tenancyType: TenancyType | null =

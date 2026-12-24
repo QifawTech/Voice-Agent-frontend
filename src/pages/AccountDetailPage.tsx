@@ -27,14 +27,27 @@ import {
 } from "@/api/elevenlabs";
 import SubTenantsTab from "@/components/SubTenantsTab";
 import ToolsTab from "@/components/ToolsTab";
+import TenancyCard from "@/components/TenancyCard";
 
 /** Per-language custom prompt stored in voice_config.prompts[<lang>]. */
 type LanguagePrompt = { greeting?: string; instructions?: string };
 
 type Tab = "settings" | "sub-tenants" | "voice" | "tools" | "api" | "widget";
 
-export default function AccountDetailPage() {
-  const { id } = useParams<{ id: string }>();
+interface Props {
+  /**
+   * Set when the page is opened from inside a restaurant agent
+   * (/a/<slug>/config) rather than from the Accounts list (/accounts/<id>).
+   * The restaurant's settings still live on the account, so the page is the
+   * same either way; only the way in differs.
+   */
+  accountId?: string;
+  embedded?: boolean;
+}
+
+export default function AccountDetailPage({ accountId, embedded = false }: Props = {}) {
+  const params = useParams<{ id: string }>();
+  const id = accountId ?? params.id;
   const navigate = useNavigate();
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
@@ -245,19 +258,25 @@ export default function AccountDetailPage() {
 
   return (
     <div className="animate-fade-up space-y-6">
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => navigate("/accounts")}
-        icon={<ArrowLeft size={15} />}
-        className="-ml-2"
-      >
-        Accounts
-      </Button>
+      {!embedded && (
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/accounts")}
+          icon={<ArrowLeft size={15} />}
+          className="-ml-2"
+        >
+          Accounts
+        </Button>
+      )}
 
       <PageHeader
-        title={account.name}
-        subtitle={`/${account.slug}`}
+        title={embedded ? "Agent config" : account.name}
+        subtitle={
+          embedded
+            ? `Restaurant settings for ${account.name}. They belong to the account, so every restaurant agent on it shares them.`
+            : `/${account.slug}`
+        }
         actions={
           <>
             <Badge tone="accent">
@@ -330,6 +349,10 @@ export default function AccountDetailPage() {
           </CardBody>
         </Card>
       )}
+
+      {/* Choosing "multi" here adds the Accounts tab above at once, because
+          the tab list reads the same account this sets. */}
+      {tab === "settings" && <TenancyCard account={account} onChanged={setAccount} />}
 
       {tab === "sub-tenants" && (
         <SubTenantsTab accountId={account.id} accountName={account.name} />

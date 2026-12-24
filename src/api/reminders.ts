@@ -13,6 +13,9 @@ import type {
   ReminderCreate,
   ReminderSaved,
   ReminderUpdate,
+  ReminderCatalogue,
+  WhatsAppPreview,
+  WhatsAppTemplateStatus,
 } from "@/types/reminder";
 
 // ---- Agents ----
@@ -32,6 +35,18 @@ export async function updateAgent(
   payload: AgentUpdate,
 ): Promise<Agent> {
   const { data } = await client.patch<Agent>(`/api/v1/agents/${agentId}`, payload);
+  return data;
+}
+
+export interface AgentDeleted {
+  id: string;
+  name: string;
+  /** Reminders and payment chases that were waiting and now will not go out. */
+  cancelled: number;
+}
+
+export async function deleteAgent(agentId: string): Promise<AgentDeleted> {
+  const { data } = await client.delete<AgentDeleted>(`/api/v1/agents/${agentId}`);
   return data;
 }
 
@@ -162,5 +177,100 @@ export async function getDeliveries(occurrenceId: string): Promise<Delivery[]> {
   const { data } = await client.get<Delivery[]>(
     `/api/v1/occurrences/${occurrenceId}/deliveries`,
   );
+  return data;
+}
+
+// ---- Tests from Agent config ----
+
+export interface TestCallStart {
+  token: string;
+  room: string;
+  livekit_url: string;
+  language: string;
+  opening: string;
+}
+
+/**
+ * Starts a reminder call that rings in the browser instead of a phone.
+ * Nothing is recorded: answering "done" does not close the real reminder.
+ */
+export async function startTestCall(agentId: string, reminderId: string): Promise<TestCallStart> {
+  const { data } = await client.post<TestCallStart>(`/api/v1/agents/${agentId}/test-call`, {
+    reminder_id: reminderId,
+  });
+  return data;
+}
+
+export interface TestSendResult {
+  status: "sent" | "failed" | "skipped";
+  channel: string;
+  recipient: string | null;
+  detail: string | null;
+}
+
+/** Sends one reminder through one channel, now. Nothing is recorded. */
+export async function sendTestReminder(
+  agentId: string,
+  reminderId: string,
+  channel: "call" | "whatsapp" | "email",
+): Promise<TestSendResult> {
+  const { data } = await client.post<TestSendResult>(`/api/v1/agents/${agentId}/test-send`, {
+    reminder_id: reminderId,
+    channel,
+  });
+  return data;
+}
+
+
+// ---- Catalogue, live WhatsApp previews and template approvals ----
+
+/** Intents, their fields, and the 190 presets. Served by the backend, not copied here. */
+export async function getReminderCatalogue(): Promise<ReminderCatalogue> {
+  const { data } = await client.get<ReminderCatalogue>("/api/v1/reminder-catalogue");
+  return data;
+}
+
+/**
+ * What WhatsApp would send for a reminder that is not saved yet. Uses the same
+ * resolver as real delivery, so what the owner sees is what goes out. Saves
+ * and sends nothing.
+ */
+export async function previewWhatsAppDraft(
+  agentId: string,
+  draft: ReminderCreate & { language?: string | null },
+  signal?: AbortSignal,
+): Promise<WhatsAppPreview> {
+  const { data } = await client.post<WhatsAppPreview>(
+    `/api/v1/agents/${agentId}/reminders/whatsapp-preview`,
+    draft,
+    { signal },
+  );
+  return data;
+}
+
+export async function getWhatsAppTemplates(agentId: string): Promise<WhatsAppTemplateStatus> {
+  const { data } = await client.get<WhatsAppTemplateStatus>(
+    `/api/v1/agents/${agentId}/whatsapp-templates`,
+  );
+  return data;
+}
+
+/** Re-read approvals from Meta now. Read-only at Meta. A failure keeps the last good statuses. */
+export async function syncWhatsAppTemplates(agentId: string): Promise<{
+  templates: number;
+  approved: number;
+  checked_with_meta_at: string;
+}> {
+  const { data } = await client.post(`/api/v1/agents/${agentId}/whatsapp-templates/sync`);
+  return data;
+}
+
+export async function setAllowMarketingTemplates(
+  agentId: string,
+  allow: boolean,
+): Promise<{ allow_marketing: boolean }> {
+  const { data } = await client.put(`/api/v1/agents/${agentId}/whatsapp-templates/settings`, {
+    allow_marketing: allow,
+  });
   return data;
 }

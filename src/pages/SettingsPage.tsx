@@ -4,18 +4,15 @@ import {
   AtSign,
   Check,
   KeyRound,
-  Layers,
-  Loader2,
   Save,
   ShieldCheck,
-  Store,
   User as UserIcon,
 } from "lucide-react";
 import { changePassword, updateMe } from "@/api/auth";
 import { useTenancy } from "@/hooks/useTenancy";
 import { useAuthStore } from "@/stores/authStore";
-import type { TenancyType } from "@/types/account";
 import PageHeader from "@/components/shared/PageHeader";
+import AgentsCard from "@/components/AgentsCard";
 import Button from "@/components/shared/Button";
 import Badge from "@/components/shared/Badge";
 import Field from "@/components/shared/Field";
@@ -63,23 +60,6 @@ function InfoRow({ label, value }: { label: string; value: React.ReactNode }) {
     </div>
   );
 }
-
-const TENANCY_OPTIONS = [
-  {
-    key: "single" as TenancyType,
-    icon: Store,
-    title: "Single Account",
-    body: "One product or application. The voice agent serves your own customers directly.",
-    example: "A single restaurant's website",
-  },
-  {
-    key: "multi" as TenancyType,
-    icon: Layers,
-    title: "Multi Account",
-    body: "Your product serves many accounts, each with their own customers and data.",
-    example: "A platform hosting many restaurants",
-  },
-];
 
 export default function SettingsPage() {
   const user = useAuthStore((s) => s.user);
@@ -163,42 +143,11 @@ export default function SettingsPage() {
     }
   }
 
-  // ── Tenancy type ─────────────────────────────────────────────────
-  const [savingTenancy, setSavingTenancy] = useState<TenancyType | null>(null);
-  const [tenancyStatus, setTenancyStatus] = useState<
-    { tone: "ok" | "bad"; text: string } | null
-  >(null);
-
-  async function chooseTenancy(t: TenancyType) {
-    if (t === tenancy.tenancyType) return;
-    setSavingTenancy(t);
-    setTenancyStatus(null);
-    try {
-      await tenancy.choose(t);
-      setTenancyStatus({
-        tone: "ok",
-        text: tenancy.account
-          ? `Switched to ${t === "multi" ? "Multi" : "Single"} Account.`
-          : "Saved. This will be applied to the product you create.",
-      });
-    } catch (e) {
-      // The backend refuses multi -> single while sub-tenants are still
-      // active, and its message names the count — show it verbatim rather
-      // than flattening it into a generic failure.
-      setTenancyStatus({
-        tone: "bad",
-        text: errorText(e, "Couldn't change the tenancy type. Please try again."),
-      });
-    } finally {
-      setSavingTenancy(null);
-    }
-  }
-
   return (
     <div className="animate-fade-up space-y-6">
       <PageHeader
         title="Settings"
-        subtitle="Your account and how your product is set up"
+        subtitle="Your login and the agents this account runs"
       />
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
@@ -322,111 +271,8 @@ export default function SettingsPage() {
             </CardBody>
           </Card>
 
-          {/* ── Tenancy type ────────────────────────────────────── */}
-          <Card>
-            <CardHeader
-              title="Tenancy type"
-              subtitle="How the voice agent is wired for your product"
-              action={
-                tenancy.tenancyType ? (
-                  <Badge tone="accent">
-                    {tenancy.tenancyType === "multi" ? "Multi account" : "Single account"}
-                  </Badge>
-                ) : (
-                  <Badge tone="warning">Not set</Badge>
-                )
-              }
-            />
-            <CardBody className="pt-4">
-              {isSuperAdmin ? (
-                // A super-admin has many accounts, and this page has no account
-                // picker — editing "the" tenancy type here would silently pick
-                // one of them. Send them to the account they mean instead.
-                <p className="text-sm text-text-muted">
-                  Tenancy type is set per account. Open the one you want from{" "}
-                  <Link
-                    to="/accounts"
-                    className="font-medium text-accent-light underline-offset-2 hover:underline"
-                  >
-                    Accounts
-                  </Link>{" "}
-                  to change it.
-                </p>
-              ) : tenancy.loading ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Skeleton className="h-36 w-full" />
-                  <Skeleton className="h-36 w-full" />
-                </div>
-              ) : (
-                <>
-                  {!tenancy.account && (
-                    <p className="mb-4 text-sm text-text-muted">
-                      You haven't created a product yet. Your choice is saved and
-                      applied to the first one you create.
-                    </p>
-                  )}
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {TENANCY_OPTIONS.map((opt) => {
-                      const Icon = opt.icon;
-                      const active = tenancy.tenancyType === opt.key;
-                      const busy = savingTenancy === opt.key;
-                      return (
-                        <button
-                          key={opt.key}
-                          type="button"
-                          onClick={() => chooseTenancy(opt.key)}
-                          disabled={savingTenancy !== null}
-                          aria-pressed={active}
-                          className={cn(
-                            "rounded-xl border p-4 text-left transition-all",
-                            "disabled:pointer-events-none disabled:opacity-60",
-                            active
-                              ? "border-accent bg-accent/[0.07]"
-                              : "border-border bg-bg/40 hover:border-accent/40",
-                          )}
-                        >
-                          <div className="mb-2.5 flex items-center justify-between">
-                            <div
-                              className={cn(
-                                "flex h-9 w-9 items-center justify-center rounded-lg",
-                                active ? "bg-accent/20" : "bg-bg",
-                              )}
-                            >
-                              <Icon
-                                size={17}
-                                className={active ? "text-accent" : "text-text-dim"}
-                              />
-                            </div>
-                            {busy ? (
-                              <Loader2 size={16} className="animate-spin text-accent" />
-                            ) : (
-                              active && <Check size={16} className="text-accent" />
-                            )}
-                          </div>
-                          <h3 className="text-sm font-semibold text-text">{opt.title}</h3>
-                          <p className="mt-1 text-sm leading-relaxed text-text-muted">
-                            {opt.body}
-                          </p>
-                          <p className="mt-2.5 text-xs text-text-dim">
-                            e.g. {opt.example}
-                          </p>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <Status state={tenancyStatus} />
-
-                  <p className="mt-4 text-xs text-text-dim">
-                    Switching to Single Account is blocked while you still have active
-                    accounts, since their widgets would stop working. Deactivate them
-                    first.
-                  </p>
-                </>
-              )}
-            </CardBody>
-          </Card>
+          {/* ── Agents ──────────────────────────────────────────── */}
+          <AgentsCard />
         </div>
 
         {/* ── Account info (read-only) ──────────────────────────── */}

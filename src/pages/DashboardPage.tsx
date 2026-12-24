@@ -24,6 +24,7 @@ import Button from "@/components/shared/Button";
 import Waveform from "@/components/shared/Waveform";
 import { DashboardSkeleton } from "@/components/shared/Skeleton";
 import { SERIES, CHART_INK, axisProps, ChartTooltip, Legend } from "@/lib/chart";
+import { useCountUp } from "@/lib/motion";
 import {
   cn,
   formatCurrency,
@@ -48,8 +49,12 @@ const OUTCOME_LABEL: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-/** Neutral bar colour for "calls" so the teal orders series is the one that reads. */
-const CALLS_INK = "#d4d4d8";
+/** Calls in ink, orders in saffron: they differ in lightness, not just hue. */
+const CALLS_COLOR = SERIES[1];
+const ORDERS_COLOR = SERIES[2];
+
+/** Staggered fade-up for the page's sections (CSS, so it costs nothing). */
+const stagger = (i: number) => ({ animationDelay: `${i * 60}ms` });
 
 /**
  * Split the window in half and compare the later half to the earlier one.
@@ -244,7 +249,7 @@ export default function DashboardPage() {
   const maxItemCount = Math.max(1, ...topItems.map((i) => i.count));
 
   return (
-    <div className="animate-fade-up space-y-7">
+    <div className="space-y-6">
       <PageHeader
         title={title}
         subtitle={`Calls and orders over the last ${days} days`}
@@ -278,71 +283,90 @@ export default function DashboardPage() {
         }
       />
 
-      <CallsBand calls={calls} />
+      {/* ── Summary cards: numbers count up once when the page opens ──── */}
+      <div className="animate-fade-up space-y-2" style={stagger(1)}>
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          <Metric label="Calls" value={totalCalls} format={(n) => Math.round(n).toLocaleString("en-IN")} delta={deltas?.calls} />
+          <Metric label="Orders placed" value={totalOrders} format={(n) => Math.round(n).toLocaleString("en-IN")} delta={deltas?.orders} />
+          <Metric label="Revenue" value={totalRevenue} format={(n) => formatCurrency(Math.round(n))} delta={deltas?.revenue} />
+          <Metric label="Call to order" value={conversionRate} format={(n) => `${Math.round(n)}%`} delta={deltas?.conversion} />
+          <Metric label="Average call" value={avgSession} format={(n) => formatDuration(Math.round(n))} />
+        </dl>
+        {deltas && (
+          <p className="text-xs text-text-dim">
+            Changes compare the second half of this period with the first half.
+          </p>
+        )}
+      </div>
 
-      {/* ── Metric strip: one row of figures divided by hairlines ─────── */}
-      <dl className="grid grid-cols-2 gap-px border-y border-border bg-border sm:grid-cols-3 xl:grid-cols-5">
-        <Metric label="Calls" value={totalCalls.toLocaleString("en-IN")} delta={deltas?.calls} />
-        <Metric label="Orders placed" value={totalOrders.toLocaleString("en-IN")} delta={deltas?.orders} />
-        <Metric label="Revenue" value={formatCurrency(totalRevenue)} delta={deltas?.revenue} />
-        <Metric label="Call to order" value={`${Math.round(conversionRate)}%`} delta={deltas?.conversion} />
-        <Metric label="Average call" value={formatDuration(Math.round(avgSession))} />
-      </dl>
-      {deltas && (
-        <p className="-mt-4 text-xs text-text-dim">
-          Changes compare the second half of this period with the first half.
-        </p>
-      )}
+      <div className="animate-fade-up" style={stagger(2)}>
+        <CallsBand calls={calls} />
+      </div>
 
       {/* ── Trends ───────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-        <section aria-labelledby="calls-orders-h">
+      <div
+        className="animate-fade-up grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]"
+        style={stagger(3)}
+      >
+        <section aria-labelledby="calls-orders-h" className="rounded-card border border-border bg-bg-card p-5">
           <div className="mb-4 flex items-center justify-between gap-4">
             <h2 id="calls-orders-h" className="text-[15px] font-semibold text-text">
               Calls and orders by day
             </h2>
             <Legend
               items={[
-                { label: "Calls", color: CALLS_INK },
-                { label: "Orders", color: SERIES[1] },
+                { label: "Calls", color: CALLS_COLOR },
+                { label: "Orders", color: ORDERS_COLOR },
               ]}
             />
           </div>
+          {/*
+            An empty chart drew a made-up 0–4 scale (and ₹0–₹4 below), which
+            reads like real numbers. Say there is nothing yet instead, the same
+            way "Most ordered by voice" already does.
+          */}
+          {totalCalls === 0 && totalOrders === 0 ? (
+            <ChartEmpty height="h-[240px]" text="No calls or orders in this period yet." />
+          ) : (
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 4, right: 12, bottom: 0, left: -12 }} barGap={2}>
                 <CartesianGrid vertical={false} stroke={CHART_INK.grid} strokeWidth={1} />
                 <XAxis dataKey="date" {...axisProps} interval="preserveStartEnd" minTickGap={28} />
                 <YAxis {...axisProps} width={44} tickFormatter={(v: number) => formatCompact(v)} />
-                <Tooltip cursor={{ fill: "rgba(24,24,27,0.04)" }} content={<ChartTooltip />} />
-                <Bar dataKey="calls" name="Calls" fill={CALLS_INK} radius={[3, 3, 0, 0]} maxBarSize={18} />
-                <Bar dataKey="orders" name="Orders" fill={SERIES[1]} radius={[3, 3, 0, 0]} maxBarSize={18} />
+                <Tooltip cursor={{ fill: "rgba(31,26,23,0.04)" }} content={<ChartTooltip />} />
+                <Bar dataKey="calls" name="Calls" fill={CALLS_COLOR} radius={[3, 3, 0, 0]} maxBarSize={18} animationDuration={700} />
+                <Bar dataKey="orders" name="Orders" fill={ORDERS_COLOR} radius={[3, 3, 0, 0]} maxBarSize={18} animationDuration={700} />
               </BarChart>
             </ResponsiveContainer>
           </div>
+          )}
         </section>
 
-        <section aria-labelledby="top-items-h">
-          <h2 id="top-items-h" className="mb-3 text-[15px] font-semibold text-text">
-            Most ordered
+        <section aria-labelledby="top-items-h" className="rounded-card border border-border bg-bg-card p-5">
+          <h2 id="top-items-h" className="mb-4 text-[15px] font-semibold text-text">
+            Most ordered by voice
           </h2>
           {topItems.length > 0 ? (
-            <ol className="divide-y divide-border border-t border-border">
+            <ol className="space-y-3.5">
               {topItems.slice(0, 6).map((item) => (
-                <li key={item.name} className="relative flex items-center justify-between gap-3 py-2.5">
-                  {/* Share of the top item, drawn behind the row as a quiet bar */}
-                  <span
-                    aria-hidden
-                    className="absolute inset-y-1.5 left-0 rounded-[5px] bg-accent/[0.07]"
-                    style={{ width: `${(item.count / maxItemCount) * 100}%` }}
-                  />
-                  <span className="relative truncate pl-2 text-sm text-text">{item.name}</span>
-                  <span className="tabular relative pr-1 text-sm text-text-muted">{item.count}</span>
+                <li key={item.name} className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="truncate text-text">{item.name}</span>
+                    <span className="tabular text-text-dim">{item.count}</span>
+                  </div>
+                  {/* Share of the top item: ink bar on a soft track */}
+                  <div aria-hidden className="h-1.5 rounded-full bg-bg-subtle">
+                    <div
+                      className="h-1.5 rounded-full bg-accent"
+                      style={{ width: `${(item.count / maxItemCount) * 100}%` }}
+                    />
+                  </div>
                 </li>
               ))}
             </ol>
           ) : (
-            <div className="flex flex-col items-start border-t border-border py-6">
+            <div className="flex flex-col items-start py-6">
               <Inbox size={20} className="text-text-dim" />
               <p className="mt-2 text-sm text-text-muted">Your best sellers show up here once orders come in.</p>
             </div>
@@ -350,7 +374,11 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <section aria-labelledby="revenue-h" className="border-t border-border pt-6">
+      <section
+        aria-labelledby="revenue-h"
+        className="animate-fade-up rounded-card border border-border bg-bg-card p-5"
+        style={stagger(4)}
+      >
         <div className="mb-4 flex items-baseline justify-between gap-4">
           <h2 id="revenue-h" className="text-[15px] font-semibold text-text">
             Revenue by day
@@ -359,6 +387,9 @@ export default function DashboardPage() {
             {formatCurrency(totalRevenue)}
           </span>
         </div>
+        {totalRevenue === 0 ? (
+          <ChartEmpty height="h-[220px]" text="No revenue in this period yet." />
+        ) : (
         <div className="h-[220px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={chartData} margin={{ top: 4, right: 16, bottom: 0, left: -8 }}>
@@ -376,12 +407,14 @@ export default function DashboardPage() {
                 stroke={SERIES[1]}
                 strokeWidth={2}
                 fill={SERIES[1]}
-                fillOpacity={0.07}
-                activeDot={{ r: 4, fill: SERIES[1], stroke: CHART_INK.surface, strokeWidth: 2 }}
+                fillOpacity={0.06}
+                animationDuration={800}
+                activeDot={{ r: 4, fill: SERIES[2], stroke: CHART_INK.surface, strokeWidth: 2 }}
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
+        )}
       </section>
     </div>
   );
@@ -389,22 +422,41 @@ export default function DashboardPage() {
 
 // ── Pieces ────────────────────────────────────────────────────────────
 
-function Metric({ label, value, delta }: { label: string; value: string; delta?: number | null }) {
+function Metric({
+  label,
+  value,
+  format,
+  delta,
+}: {
+  label: string;
+  value: number;
+  format: (n: number) => string;
+  delta?: number | null;
+}) {
+  const shown = useCountUp(value);
   const hasDelta = delta != null && Number.isFinite(delta);
   const rounded = hasDelta ? Math.round(delta!) : 0;
   return (
-    // Five figures on a 2- or 3-column grid: the last one spans the leftover
-    // cells so the hairline grid never shows an empty slot.
-    <div className="bg-bg px-4 py-4 last:col-span-2 sm:px-5 xl:first:pl-0 xl:last:col-span-1">
+    // Five cards on a 2- or 3-column grid: the last one spans the leftover
+    // cells so the grid never shows an empty slot.
+    <div className="flex flex-col gap-1.5 rounded-card border border-border bg-bg-card px-4 py-4 transition-[border-color,transform] duration-200 last:col-span-2 hover:-translate-y-px hover:border-border-light sm:px-5 xl:last:col-span-1">
       <dt className="text-[13px] text-text-dim">{label}</dt>
-      <dd className="tabular mt-1 font-display text-2xl font-semibold leading-tight tracking-tight text-text sm:text-[28px]">
-        {value}
+      {/* aria-label holds the final value so screen readers never hear the count-up */}
+      <dd
+        aria-label={format(value)}
+        className="tabular font-display text-2xl font-bold leading-tight tracking-tight text-text sm:text-[28px]"
+      >
+        {format(shown)}
       </dd>
       {hasDelta && (
         <dd
           className={cn(
-            "mt-0.5 text-xs font-medium",
-            rounded > 0 ? "text-success" : rounded < 0 ? "text-danger" : "text-text-dim",
+            "self-start rounded-full px-2 py-0.5 text-xs font-semibold",
+            rounded > 0
+              ? "bg-success/10 text-success"
+              : rounded < 0
+                ? "bg-danger/10 text-danger"
+                : "bg-bg-subtle text-text-dim",
           )}
         >
           {rounded > 0 ? "+" : rounded < 0 ? "−" : ""}
@@ -442,14 +494,14 @@ function CallsBand({ calls }: { calls: ConversationLog[] }) {
   const liveCount = calls.filter((c) => !c.ended_at).length;
 
   return (
-    <section aria-labelledby="calls-band-h" className="rounded-lg bg-band px-5 pb-2 pt-4 text-band-text">
+    <section aria-labelledby="calls-band-h" className="rounded-2xl bg-band px-5 pb-2 pt-4 text-band-text sm:px-6">
       <div className="mb-2 flex items-center justify-between gap-4">
         <h2 id="calls-band-h" className="flex items-center gap-2.5 font-sans text-sm font-medium">
           <span
             aria-hidden
             className={cn(
               "h-2 w-2 rounded-full",
-              liveCount > 0 ? "bg-band-live shadow-[0_0_0_4px_rgba(45,212,191,0.18)]" : "bg-band-muted",
+              liveCount > 0 ? "live-dot bg-band-live" : "bg-band-muted",
             )}
           />
           {liveCount > 0 ? `${liveCount} ${liveCount === 1 ? "call" : "calls"} live` : "Latest calls"}
@@ -520,5 +572,15 @@ function CallsBand({ calls }: { calls: ConversationLog[] }) {
         </ul>
       )}
     </section>
+  );
+}
+
+/** The space a chart would take, saying plainly that there is no data yet. */
+function ChartEmpty({ height, text }: { height: string; text: string }) {
+  return (
+    <div className={`${height} flex w-full flex-col items-center justify-center rounded-ctl border border-dashed border-border`}>
+      <Inbox size={20} className="text-text-dim" />
+      <p className="mt-2 text-sm text-text-muted">{text}</p>
+    </div>
   );
 }

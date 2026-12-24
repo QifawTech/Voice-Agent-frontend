@@ -8,9 +8,12 @@ import {
   BookOpen,
   MonitorSmartphone,
   BellRing,
+  ListChecks,
   Users,
   IndianRupee,
   FileText,
+  SlidersHorizontal,
+  Radio,
   type LucideIcon,
 } from "lucide-react";
 import type { AgentType } from "@/types/reminder";
@@ -42,16 +45,23 @@ export interface NavSection {
 export function navFor(
   agentType: AgentType | null,
   slug: string | null,
+  { showAccounts = true }: { showAccounts?: boolean } = {},
 ): NavSection[] {
   // No agent chosen: the account-level view. This is also what a super admin
   // sees, whose job is accounts rather than any one agent.
+  //
+  // `showAccounts` is decided by the sidebar, which knows the user's role and
+  // agents. It defaults to true so NAV_SECTIONS below still holds every page
+  // for titleFor.
   if (!agentType || !slug) {
     return [
       {
         label: "Overview",
         links: [
           { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-          { to: "/accounts", label: "Accounts", icon: Building2 },
+          ...(showAccounts
+            ? [{ to: "/accounts", label: "Accounts", icon: Building2 }]
+            : []),
         ],
       },
       {
@@ -69,7 +79,10 @@ export function navFor(
         label: "Reminders",
         links: [
           { to: `${base}/reminders`, label: "Agenda", icon: BellRing },
+          { to: `${base}/my-reminders`, label: "My reminders", icon: ListChecks },
           { to: `${base}/people`, label: "People", icon: Users },
+          { to: `${base}/config`, label: "Agent config", icon: SlidersHorizontal },
+          { to: `${base}/channels`, label: "Channel config", icon: Radio },
         ],
       },
       {
@@ -87,6 +100,8 @@ export function navFor(
           { to: `${base}/outstanding`, label: "Outstanding", icon: IndianRupee },
           { to: `${base}/invoices`, label: "Invoices", icon: FileText },
           { to: `${base}/customers`, label: "Customers", icon: Users },
+          { to: `${base}/config`, label: "Agent config", icon: SlidersHorizontal },
+          { to: `${base}/channels`, label: "Channel config", icon: Radio },
         ],
       },
       {
@@ -115,6 +130,7 @@ export function navFor(
         { to: `${base}/voice-test`, label: "Voice test", icon: Mic },
         { to: `${base}/widget`, label: "Widget preview", icon: MonitorSmartphone },
         { to: `${base}/integration-guide`, label: "Integration guide", icon: BookOpen },
+        { to: `${base}/config`, label: "Agent config", icon: SlidersHorizontal },
       ],
     },
     {
@@ -122,6 +138,14 @@ export function navFor(
       links: [{ to: "/settings", label: "Settings", icon: Settings }],
     },
   ];
+}
+
+/**
+ * The page an agent opens on: the first link in its own sidebar. Used when a
+ * URL names a page that belongs to a different kind of agent.
+ */
+export function homeFor(agentType: AgentType, slug: string): string {
+  return navFor(agentType, slug)[0].links[0].to;
 }
 
 /**
@@ -137,12 +161,15 @@ export function titleFor(pathname: string): string {
   if (scoped) {
     const tail = scoped[1];
     if (tail === "reminders") return "Agenda";
+    if (tail === "my-reminders") return "My reminders";
     if (tail === "reminders/new") return "New reminder";
     if (tail.startsWith("reminders/")) return "Edit reminder";
     if (tail === "people") return "People";
     if (tail === "outstanding") return "Outstanding";
     if (tail === "invoices") return "Invoices";
     if (tail === "customers") return "Customers";
+    if (tail === "config") return "Agent config";
+    if (tail === "channels") return "Channel config";
     if (tail === "dashboard") return "Dashboard";
     if (tail === "conversations") return "Conversations";
     if (tail === "orders") return "Orders";

@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { LogOut, X, AudioLines } from "lucide-react";
+import { LogOut, X } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { useAgentStore } from "@/stores/agentStore";
 import { cn, initials } from "@/lib/utils";
@@ -25,7 +25,16 @@ export default function Sidebar({ open, onClose }: Props) {
   // The sidebar below the switcher belongs to the agent you are inside: in a
   // restaurant you get Orders, in a reminders agent you get the agenda.
   const currentAgent = agents.find((a) => a.slug === currentSlug) ?? null;
-  const sections = navFor(currentAgent?.type ?? null, currentAgent?.slug ?? null);
+  // "Accounts" opens restaurant settings. Once a restaurant agent exists, its
+  // own Agent config page is the way in, so the account-level link would only
+  // confuse. Super admins keep it: listing accounts is their job. Older
+  // accounts with no restaurant agent keep it too, or their settings would
+  // have no way in at all.
+  const showAccounts =
+    user?.role === "super_admin" || !agents.some((a) => a.type === "restaurant");
+  const sections = navFor(currentAgent?.type ?? null, currentAgent?.slug ?? null, {
+    showAccounts,
+  });
 
   return (
     <aside
@@ -39,10 +48,11 @@ export default function Sidebar({ open, onClose }: Props) {
       {/* Brand */}
       <div className="flex h-14 shrink-0 items-center justify-between gap-3 px-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-accent text-on-accent">
-            <AudioLines size={17} strokeWidth={2.25} />
+          {/* Brand mark: an ink disc with a saffron voice dot. */}
+          <div aria-hidden className="flex h-8 w-8 items-center justify-center rounded-full bg-accent">
+            <span className="h-3 w-3 rounded-full bg-voice" />
           </div>
-          <span className="font-display text-[15px] font-semibold tracking-tight text-text">
+          <span className="font-display text-base font-bold tracking-tight text-text">
             Voice Agent
           </span>
         </div>
@@ -73,13 +83,19 @@ export default function Sidebar({ open, onClose }: Props) {
                     cn(
                       "flex items-center gap-3 rounded-ctl px-3 py-2 text-sm font-medium transition-colors duration-150",
                       isActive
-                        ? "bg-accent/10 text-accent"
+                        ? "bg-accent text-band-text"
                         : "text-text-muted hover:bg-bg-hover hover:text-text",
                     )
                   }
                 >
-                  <Icon size={17} className="shrink-0" strokeWidth={2} />
-                  {label}
+                  {({ isActive }) => (
+                    <>
+                      <Icon size={17} className="shrink-0" strokeWidth={2} />
+                      {label}
+                      {/* Saffron marker: the one bit of colour in the menu. */}
+                      {isActive && <span aria-hidden className="ml-auto h-1.5 w-1.5 rounded-full bg-band-live" />}
+                    </>
+                  )}
                 </NavLink>
               ))}
             </div>

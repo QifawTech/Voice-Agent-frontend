@@ -4,24 +4,24 @@ import type { ReactNode } from "react";
  * Categorical series colors — a FIXED order, stepped for the app's WHITE
  * chart surface. Mirrors --color-chart-{1,2,3} in index.css; kept here as
  * literals because Recharts needs real color values, not CSS vars.
- * teal → amber → indigo: mutually distinct in hue and off the semantic
- * green/red. NOTE: re-run the set's CVD/ΔE validation before production —
- * stepped for white but not yet re-certified as a set. Keep in sync with index.css.
+ * ink → saffron → teal ("Warm ink"): ink and saffron differ in lightness as
+ * well as hue, so the first two series stay apart for colour-blind readers.
+ * Keep in sync with index.css.
  *
  * Assign in order. Never cycle past the end, and never let a filter that
  * changes the series count repaint the survivors — color follows the entity,
  * not its rank.
  */
 export const SERIES = {
-  1: "#0d9488", // signal teal — brand hue
-  2: "#d97706", // amber
-  3: "#4f46e5", // indigo
+  1: "#1f1a17", // ink — the primary series
+  2: "#e8590c", // saffron — the voice colour
+  3: "#0f766e", // teal
 } as const;
 
 export const CHART_INK = {
-  grid: "#e4e4e7",
-  axis: "#a1a1aa",
-  tick: "#52525b",
+  grid: "#efeae0",
+  axis: "#a89e92",
+  tick: "#6b625a",
   surface: "#ffffff",
 };
 

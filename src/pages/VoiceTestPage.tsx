@@ -57,6 +57,10 @@ export default function VoiceTestPage() {
     ConnectionState.Disconnected,
   );
   const [isMuted, setIsMuted] = useState(false);
+  // What the agent is doing right now: listening, thinking or speaking.
+  // LiveKit Agents publishes it as the "lk.agent.state" participant
+  // attribute; if the agent doesn't, we fall back to "is it speaking".
+  const [agentState, setAgentState] = useState<"listening" | "thinking" | "speaking" | null>(null);
   const [transcript, setTranscript] = useState<TranscriptMessage[]>([]);
   const [debugEvents, setDebugEvents] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -208,6 +212,25 @@ export default function VoiceTestPage() {
         track.detach().forEach((el) => el.remove());
       });
 
+      // Drives the voice orb. The attribute is the precise signal; the
+      // active-speaker event is the fallback for agents that don't set it.
+      let sawAgentAttr = false;
+      const readAgentState = (p: Participant) => {
+        if (p.identity === room.localParticipant.identity) return;
+        const s = p.attributes?.["lk.agent.state"];
+        if (s === "listening" || s === "thinking" || s === "speaking") {
+          sawAgentAttr = true;
+          setAgentState(s);
+        }
+      };
+      room.on(RoomEvent.ParticipantAttributesChanged, (_changed, p) => readAgentState(p));
+      room.on(RoomEvent.ParticipantConnected, readAgentState);
+      room.on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
+        if (sawAgentAttr) return;
+        const agentTalking = speakers.some((p) => p.identity !== room.localParticipant.identity);
+        setAgentState(agentTalking ? "speaking" : "listening");
+      });
+
       // Transcripts come from LiveKit's own transcription stream, not from
       // data packets. The agent publishes a segment per turn and re-publishes
       // it with more text as it is spoken, so this fires many times per turn.
@@ -239,6 +262,7 @@ export default function VoiceTestPage() {
 
       room.on(RoomEvent.Disconnected, () => {
         setConnectionState(ConnectionState.Disconnected);
+        setAgentState(null);
         document.getElementById("agent-audio")?.remove();
       });
 
@@ -283,14 +307,17 @@ export default function VoiceTestPage() {
     : isConnected
       ? isMuted
         ? "muted"
-        : "live"
+        : (agentState ?? "listening")
       : "idle";
 
   const orbCaption = {
     idle: "Ready to call",
     connecting: "Connecting…",
-    live: "Listening",
+    listening: "Listening",
+    thinking: "Thinking",
+    speaking: "Speaking",
     muted: "Muted",
+    live: "Listening",
   }[orbState];
 
   if (loading) {
@@ -534,9 +561,10 @@ export default function VoiceTestPage() {
                 aria-live="polite"
                 className={cn(
                   "tabular text-sm font-medium",
-                  orbState === "live" && "text-accent-light",
-                  orbState === "muted" && "text-warning",
-                  orbState === "connecting" && "text-warning",
+                  (orbState === "listening" || orbState === "speaking" || orbState === "thinking") &&
+                    "text-voice-strong",
+                  orbState === "muted" && "text-text-dim",
+                  orbState === "connecting" && "text-voice-strong",
                   orbState === "idle" && "text-text-dim",
                 )}
               >

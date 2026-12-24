@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { PhoneIncoming, PhoneOutgoing, Loader2, Building2 } from "lucide-react";
+import { PhoneIncoming, PhoneOutgoing, MessageCircle, Loader2, Building2 } from "lucide-react";
 import axios from "axios";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
@@ -26,7 +26,7 @@ import type { AgentType } from "@/types/reminder";
 
 interface Choice {
   type: AgentType;
-  direction: "Incoming" | "Outgoing";
+  direction: "Incoming" | "Outgoing" | "Chat";
   title: string;
   /** What it does, in the fewest words that are still true. */
   does: string;
@@ -157,14 +157,18 @@ export default function AgentPickerPage() {
             What should this agent do?
           </p>
           <p className="mt-0.5 text-xs text-white/50">
-            One waits for a call. The other makes one.
+            Some wait for a call or a message. Others make the call.
           </p>
         </div>
 
         <ul className="divide-y divide-white/10">
           {CHOICES.map((choice) => {
             const Icon =
-              choice.direction === "Incoming" ? PhoneIncoming : PhoneOutgoing;
+              choice.direction === "Chat"
+                ? MessageCircle
+                : choice.direction === "Incoming"
+                  ? PhoneIncoming
+                  : PhoneOutgoing;
             const isPicked = picked?.type === choice.type;
 
             return (
@@ -246,9 +250,9 @@ export default function AgentPickerPage() {
       </div>
 
       <p className="text-sm text-text-dim">
-        One account can run all three. A restaurant owner who also wants his
-        own bill reminders, and who is owed money by three suppliers, needs
-        one login and three agents — not three products.
+        One account can run several. A shop that answers WhatsApp enquiries
+        and is owed money by three customers needs one login and two agents —
+        not two products.
       </p>
     </div>
   );

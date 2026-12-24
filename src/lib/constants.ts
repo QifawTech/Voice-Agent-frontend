@@ -19,12 +19,25 @@ export type LanguageCode = (typeof LANGUAGES)[number]["code"];
  * reminder in the wrong language still reminds and silence does not.
  *
  * This is not hypothetical. People created before the language picker existed
- * were stored as the two-letter code "en", which is not in this list and lands
- * on the fallback — so the dashboard must show them as English rather than as
- * a blank select or a code nobody recognises.
+ * were stored as the two-letter code "en" — so the dashboard must show them as
+ * English rather than as a blank select or a code nobody recognises.
+ *
+ * The two-letter codes are resolved properly rather than dropped on the
+ * fallback, because the backend now does the same. Showing a "ta" person as
+ * English here while the call goes out in Tamil would be a worse lie than the
+ * blank select this fallback was written to avoid.
  */
+const ISO_TO_LANGUAGE: Record<string, LanguageCode> = {
+  en: "english",
+  ta: "tamil",
+  te: "telugu",
+  kn: "kannada",
+  ml: "malayalam",
+};
+
 export function spokenLanguage(value: string | null | undefined): LanguageCode {
-  const lang = (value ?? "").trim().toLowerCase();
+  const raw = (value ?? "").trim().toLowerCase();
+  const lang = ISO_TO_LANGUAGE[raw] ?? raw;
   const hit = LANGUAGES.find((l) => l.code === lang);
   return hit ? hit.code : "english";
 }

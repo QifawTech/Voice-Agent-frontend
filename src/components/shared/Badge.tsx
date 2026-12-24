@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type Tone = "neutral" | "success" | "danger" | "info" | "warning" | "accent";
+type Tone = "neutral" | "success" | "danger" | "info" | "warning" | "accent" | "voice";
 
 const tones: Record<Tone, string> = {
+  // Saffron: something is happening on a call right now.
+  voice: "border-voice/25 bg-voice-soft text-voice-ink",
   neutral: "border-border-light bg-bg-hover text-text-muted",
   success: "border-success/25 bg-success/10 text-success",
   danger: "border-danger/25 bg-danger/10 text-danger",

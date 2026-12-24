@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { Check, FileText, HelpCircle, Plus, XCircle } from "lucide-react";
 import PageHeader from "@/components/shared/PageHeader";
 import Button from "@/components/shared/Button";
@@ -62,6 +62,7 @@ function statusWord(invoice: Invoice): string {
 
 export default function InvoicesPage() {
   const { slug } = useParams<{ slug: string }>();
+  const { pathname } = useLocation();
   const [agentId, setAgentId] = useState<string | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -69,7 +70,14 @@ export default function InvoicesPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [adding, setAdding] = useState(false);
+  // "New invoice" on the Outstanding page links to /invoices/new. Without
+  // this, that link landed on the plain list and the owner had to press
+  // "New invoice" a second time to get the form they had already asked for.
+  const wantsNew = pathname.endsWith("/invoices/new");
+  const [adding, setAdding] = useState(wantsNew);
+  useEffect(() => {
+    if (wantsNew) setAdding(true);
+  }, [wantsNew]);
   const [customerId, setCustomerId] = useState("");
   const [amount, setAmount] = useState("");
   const [dueOn, setDueOn] = useState("");
@@ -305,8 +313,13 @@ export default function InvoicesPage() {
                   </div>
 
                   <div className="w-28 shrink-0 text-right text-sm tabular-nums">
+                    {/*
+                      A paid invoice shows what it was for, not what is
+                      left. "₹0 · paid" read as "nothing was paid", when
+                      Kumar had paid ₹4,500 in full.
+                    */}
                     <p className="font-medium text-text">
-                      {rupees(invoice.outstanding)}
+                      {rupees(invoice.status === "paid" ? invoice.amount : invoice.outstanding)}
                     </p>
                     {invoice.paid_amount &&
                       Number(invoice.paid_amount) > 0 &&
