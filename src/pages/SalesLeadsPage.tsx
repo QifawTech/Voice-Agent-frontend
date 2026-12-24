@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Download, MessageCircle, Search, Target } from "lucide-react";
 import Button from "@/components/shared/Button";
@@ -63,15 +63,21 @@ export default function SalesLeadsPage() {
   const loadStats = useCallback(() => {
     if (!agentId) return;
     const since = new Date(Date.now() - Number(range) * 86400000).toISOString();
-    leadsApi.analytics(agentId, { since, data }).then(setStats).catch((e) => setError(errorText(e, "Could not load the numbers.")));
+    let current = true; // a slow answer for "Test chat" must not appear under "Real customers"
+    leadsApi.analytics(agentId, { since, data })
+      .then((x) => { if (current) setStats(x); })
+      .catch((e) => { if (current) setError(errorText(e, "Could not load the numbers.")); });
+    return () => { current = false; };
   }, [agentId, range, data]);
 
+  const newest = useRef(0); // only the newest question's answer is shown
   const loadRows = useCallback(() => {
     if (!agentId) return;
+    const mine = ++newest.current;
     leadsApi
       .list(agentId, { q: q.trim() || undefined, kind: kind || undefined, stage: stage || undefined, assigned: assigned || undefined, data })
-      .then(setRows)
-      .catch((e) => setError(errorText(e, "Could not load leads.")));
+      .then((r) => { if (mine === newest.current) setRows(r); })
+      .catch((e) => { if (mine === newest.current) setError(errorText(e, "Could not load leads.")); });
   }, [agentId, q, kind, stage, assigned, data]);
 
   const exportCsv = async () => {

@@ -15,6 +15,11 @@ export function pct(v: number | null | undefined) {
   return v === null || v === undefined ? "—" : `${Math.round(v * 1000) / 10}%`;
 }
 
+/** "3 exact · 2 likely": a reply WhatsApp tied to the message, and one we worked out. */
+export function replyWords(exact: number, inferred: number) {
+  return `${exact} exact · ${inferred} likely`;
+}
+
 export function Tile({ label, value, hint, def }: { label: string; value: string | number; hint?: string; def?: string }) {
   return (
     <div className="rounded-ctl border border-border bg-bg-card px-3.5 py-3" title={def}>

@@ -6,7 +6,7 @@ import Badge from "@/components/shared/Badge";
 import { Card, CardHeader } from "@/components/shared/Card";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import SegmentedControl from "@/components/shared/SegmentedControl";
-import { DataScopeToggle, TestDataBanner, Tile, pct } from "@/components/sales/Stats";
+import { DataScopeToggle, TestDataBanner, Tile, pct, replyWords } from "@/components/sales/Stats";
 import { useAgentStore } from "@/stores/agentStore";
 import { errorText, leadsApi } from "@/api/sales";
 import type { DataScope, SalesOverview } from "@/types/sales";
@@ -37,8 +37,13 @@ export default function SalesOverviewPage() {
   useEffect(() => {
     if (!agentId) return;
     const since = new Date(Date.now() - Number(range) * 86400000).toISOString();
-    leadsApi.overview(agentId, { since, data }).then((o) => { setOv(o); setError(null); })
-      .catch((e) => setError(errorText(e, "Could not load the overview.")));
+    // Only the newest choice counts: a slow answer for "Test chat" must not
+    // appear after the owner has gone back to "Real customers".
+    let current = true;
+    leadsApi.overview(agentId, { since, data })
+      .then((o) => { if (current) { setOv(o); setError(null); } })
+      .catch((e) => { if (current) { setOv(null); setError(errorText(e, "Could not load the overview.")); } });
+    return () => { current = false; };
   }, [agentId, range, data]);
 
   if (!ov && !error) return <LoadingSpinner />;
@@ -107,7 +112,7 @@ export default function SalesOverviewPage() {
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
                   <Tile label="Follow-ups waiting" value={ov.followups.scheduled_now} hint="right now" def={ov.definitions.followups_scheduled} />
                   <Tile label="Follow-ups sent" value={ov.followups.sent} def={ov.definitions.followups_sent} />
-                  <Tile label="Answered" value={ov.followups.replied} hint={pct(ov.followups.reply_rate)} def={ov.definitions.followups_replied} />
+                  <Tile label="Answered" value={ov.followups.replied} hint={`${pct(ov.followups.reply_rate)} · ${replyWords(ov.followups.replied_exact, ov.followups.replied_inferred)}`} def={ov.definitions.followups_replied} />
                   <Tile label="Stopped" value={ov.followups.cancelled + ov.followups.skipped} hint="each with its reason" def={ov.definitions.followups_stopped} />
                   <Tile label="Failed or uncertain" value={ov.followups.failed} def={ov.definitions.followups_failed} />
                 </div>
@@ -122,7 +127,7 @@ export default function SalesOverviewPage() {
                   <Tile label="Broadcast messages sent" value={ov.broadcasts.sent} hint={`${ov.broadcasts.started} broadcasts`} def={ov.definitions.broadcasts_sent} />
                   <Tile label="Delivered" value={ov.broadcasts.delivered} def={ov.definitions.broadcasts_delivered} />
                   <Tile label="Read" value={ov.broadcasts.read} def={ov.definitions.broadcasts_read} />
-                  <Tile label="Replied" value={ov.broadcasts.replied} hint={pct(ov.broadcasts.reply_rate)} def={ov.definitions.broadcasts_replied} />
+                  <Tile label="Replied" value={ov.broadcasts.replied} hint={`${pct(ov.broadcasts.reply_rate)} · ${replyWords(ov.broadcasts.replied_exact, ov.broadcasts.replied_inferred)}`} def={ov.definitions.broadcasts_replied} />
                   <Tile label="Unsubscribed" value={ov.broadcasts.unsubscribed} hint="within 7 days" def={ov.definitions.broadcasts_unsubscribed} />
                 </div>
               )}

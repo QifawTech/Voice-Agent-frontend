@@ -25,6 +25,7 @@ import EmptyState from "@/components/shared/EmptyState";
 import { Card, CardHeader } from "@/components/shared/Card";
 import SegmentedControl from "@/components/shared/SegmentedControl";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
+import LoadFailed from "@/components/shared/LoadFailed";
 import { Table, TableWrap, Td, Th } from "@/components/shared/Table";
 import WhatsAppBubble from "@/components/sales/WhatsAppBubble";
 import { DataScopeToggle, TestDataBanner } from "@/components/sales/Stats";
@@ -142,11 +143,19 @@ export default function SalesCampaignsPage() {
   const [editing, setEditing] = useState<Campaign | "new" | null>(null);
   const [sharing, setSharing] = useState<Campaign | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
 
   async function load() {
     if (!agent) return;
     const params = filter === "all" ? { q: q || undefined } : { q: q || undefined, state: filter };
-    setRows(await campaignsApi.list(agent.id, params));
+    try {
+      setRows(await campaignsApi.list(agent.id, params));
+      setFailed(false);
+    } catch {
+      setRows(null);
+      setFailed(true);
+    }
   }
 
   useEffect(() => {
@@ -162,15 +171,17 @@ export default function SalesCampaignsPage() {
       setOfferings(o);
       setOffers(f);
       setSaved(m);
-    })();
-  }, [agent]);
+    })().catch(() => setFailed(true));
+  }, [agent, tries]);
 
   useEffect(() => {
     const t = setTimeout(() => void load(), 250);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agent, q, filter]);
+  }, [agent, q, filter, tries]);
 
+  const again = () => { setFailed(false); setTries((n) => n + 1); };
+  if (agent && !config && failed) return <LoadFailed what="Your campaigns" retry={again} />;
   if (!agent || !config) return <LoadingSpinner />;
   const objectives = config.campaign_objectives?.length ? config.campaign_objectives : [{ key: "enquiries", label: "Get enquiries" }];
 
@@ -246,7 +257,9 @@ export default function SalesCampaignsPage() {
               <option value="archived">Archived</option>
             </select>
           </div>
-          {!rows ? (
+          {!rows && failed ? (
+            <LoadFailed what="Your campaigns" retry={again} />
+          ) : !rows ? (
             <LoadingSpinner />
           ) : rows.length === 0 ? (
             <EmptyState
@@ -737,7 +750,13 @@ function Performance({ agentId }: { agentId: string }) {
   useEffect(() => {
     setData(null);
     const since = range === "all" ? undefined : new Date(Date.now() - Number(range) * 86400000).toISOString();
-    campaignsApi.analytics(agentId, { since, data: scope }).then(setData).catch((e) => setError(errorText(e, "Could not load performance.")));
+    // Only the newest choice counts: a slow answer for "Test chat" must not
+    // appear after the owner has gone back to "Real customers".
+    let current = true;
+    campaignsApi.analytics(agentId, { since, data: scope })
+      .then((d) => { if (current) setData(d); })
+      .catch((e) => { if (current) setError(errorText(e, "Could not load performance.")); });
+    return () => { current = false; };
   }, [agentId, range, scope]);
 
   if (error) return <p className="text-sm text-danger">{error}</p>;

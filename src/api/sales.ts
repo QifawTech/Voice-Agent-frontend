@@ -165,10 +165,21 @@ export async function mediaObjectUrl(agentId: string, id: string): Promise<strin
   return URL.createObjectURL(data);
 }
 
+/** One problem the server found in a form, as a sentence: which field, and what is wrong with it. */
+function formProblem(p: { loc?: unknown[]; msg?: string; type?: string; ctx?: { max_length?: number; min_length?: number } }): string {
+  const last = [...(p.loc ?? [])].reverse().find((x) => typeof x === "string" && x !== "body");
+  const field = last ? String(last).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "This";
+  if (p.type === "missing" || (p.type === "string_too_short" && (p.ctx?.min_length ?? 1) <= 1)) return `${field} is needed.`;
+  if (p.type === "string_too_long") return `${field} is too long (at most ${p.ctx?.max_length} characters).`;
+  const msg = (p.msg ?? "is not valid").replace(/^Value error, /, "");
+  // The server's own sentences already say what is wrong; only generic ones need the field's name.
+  return p.type === "value_error" ? msg : `${field}: ${msg}`;
+}
+
 export function errorText(e: unknown, fallback: string): string {
   const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
   if (typeof detail === "string") return detail;
-  if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
+  if (Array.isArray(detail) && detail[0]?.msg) return formProblem(detail[0]);
   if (detail && typeof detail === "object") {
     const d = detail as { message?: unknown; fields?: Record<string, unknown> };
     if (typeof d.message === "string") return d.message;
@@ -324,8 +335,8 @@ export const broadcastsApi = {
     (await client.get<BroadcastDetail>(`${base(agentId)}/broadcasts/${id}`)).data,
   preview: async (agentId: string, id: string) =>
     (await client.post<BroadcastPreview>(`${base(agentId)}/broadcasts/${id}/preview`)).data,
-  /** The owner's explicit go-ahead, for exactly the number of people they were shown. */
-  schedule: async (agentId: string, id: string, body: { confirm: boolean; expected_recipients: number; send_at?: string | null }) =>
+  /** The owner's explicit go-ahead, for exactly the people and the message they were shown. */
+  schedule: async (agentId: string, id: string, body: { confirm: boolean; preview_token: string; expected_recipients: number; send_at?: string | null }) =>
     (await client.post<Broadcast>(`${base(agentId)}/broadcasts/${id}/schedule`, body)).data,
   cancel: async (agentId: string, id: string) =>
     (await client.post<Broadcast>(`${base(agentId)}/broadcasts/${id}/cancel`)).data,

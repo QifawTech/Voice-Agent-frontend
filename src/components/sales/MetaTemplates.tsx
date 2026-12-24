@@ -189,7 +189,7 @@ export default function MetaTemplates({ agentId }: { agentId: string }) {
                       {current.buttons.map((b, i) => b.type !== "QUICK_REPLY" ? null : (
                         <div key={i} className="grid gap-2 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]">
                           <span className="self-center text-sm text-text">“{b.text}”</span>
-                          <select aria-label={`Action for ${b.text}`} className={input} value={actions[String(i)]?.type ?? "ask_ai"}
+                          <select aria-label={`Action for ${b.text}`} className={input} value={actions[String(i)]?.type ?? b.default_action ?? "ask_ai"}
                             onChange={(e) => setActions((a) => ({ ...a, [String(i)]: { type: e.target.value } }))}>
                             {cat.button_actions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                           </select>

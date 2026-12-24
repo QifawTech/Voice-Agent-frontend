@@ -8,6 +8,7 @@ import Badge from "@/components/shared/Badge";
 import { Card, CardHeader } from "@/components/shared/Card";
 import SegmentedControl from "@/components/shared/SegmentedControl";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
+import LoadFailed from "@/components/shared/LoadFailed";
 import { Table, TableWrap, Td, Th } from "@/components/shared/Table";
 import { useAgentStore } from "@/stores/agentStore";
 import {
@@ -64,6 +65,7 @@ export default function SalesCatalogPage() {
   const [config, setConfig] = useState<SalesConfig | null>(null);
   const [media, setMedia] = useState<SalesMedia[]>([]);
   const [offerings, setOfferings] = useState<Offering[]>([]);
+  const [failed, setFailed] = useState(false);
 
   async function reloadShared() {
     if (!agent) return;
@@ -73,11 +75,17 @@ export default function SalesCatalogPage() {
     setOfferings(o);
   }
 
+  function first() {
+    setFailed(false);
+    reloadShared().catch(() => setFailed(true));
+  }
+
   useEffect(() => {
-    void reloadShared();
+    first();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agent]);
 
+  if (agent && !config && failed) return <LoadFailed what="Your catalogue" retry={first} />;
   if (!agent || !config) return <LoadingSpinner />;
 
   return (
@@ -451,11 +459,16 @@ function Answers({ agentId }: { agentId: string }) {
   const [body, setBody] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  const [failed, setFailed] = useState(false);
   async function load() {
     setRows(await knowledgeApi.list(agentId));
   }
+  function first() {
+    setFailed(false);
+    load().catch(() => setFailed(true));
+  }
   useEffect(() => {
-    void load();
+    first();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId]);
 
@@ -472,6 +485,7 @@ function Answers({ agentId }: { agentId: string }) {
     }
   }
 
+  if (!rows && failed) return <LoadFailed what="Your answers" retry={first} />;
   if (!rows) return <LoadingSpinner />;
   return (
     <div className="space-y-4">
@@ -555,11 +569,16 @@ function Offers({ agentId, items, onChange }: { agentId: string; items: Offering
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const categories = [...new Set(items.map((i) => i.category).filter(Boolean))];
 
+  const [failed, setFailed] = useState(false);
   async function load() {
     setRows(await offersApi.list(agentId));
   }
+  function first() {
+    setFailed(false);
+    load().catch(() => setFailed(true));
+  }
   useEffect(() => {
-    void load();
+    first();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId]);
 
@@ -599,6 +618,7 @@ function Offers({ agentId, items, onChange }: { agentId: string; items: Offering
     return [...s];
   }
 
+  if (!rows && failed) return <LoadFailed what="Your offers" retry={first} />;
   if (!rows) return <LoadingSpinner />;
   return (
     <div className="space-y-4">

@@ -36,7 +36,7 @@ import type {
 const BLANK: FollowupRuleInput = {
   name: "", enabled: false, trigger: "no_reply", delay_minutes: 1440, date_field: "", at_time: "10:00",
   stages: [], campaign_ids: [], purpose: "service", saved_message_id: null, template_id: null, max_attempts: 1,
-  cancel_on_reply: null, quiet_start: "", quiet_end: "",
+  cancel_on_reply: null, confirmed_date_only: true, quiet_start: "", quiet_end: "",
 };
 
 const TABS = [
@@ -50,6 +50,7 @@ const TABS = [
 type Tab = (typeof TABS)[number]["value"];
 
 const DATE_TRIGGERS: FollowupTrigger[] = ["callback_due", "date_approaching"];
+const SILENCE_TRIGGERS: FollowupTrigger[] = ["no_reply", "stage_stuck"];
 
 function delayWords(trigger: FollowupTrigger) {
   if (trigger === "no_reply") return "after our last message, with no reply";
@@ -74,6 +75,7 @@ export default function SalesFollowupsPage() {
   const [tab, setTab] = useState<Tab>("scheduled");
   const [data, setData] = useState<DataScope>("real");
   const [items, setItems] = useState<Followup[] | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -95,7 +97,10 @@ export default function SalesFollowupsPage() {
   useEffect(() => {
     if (!agentId) return;
     setItems(null);
-    followupsApi.list(agentId, { status: tab, data }).then(setItems).catch(() => setItems([]));
+    setListError(null);
+    // "Scheduled" includes ones handed to the worker this minute (claimed), so none seems to vanish.
+    followupsApi.list(agentId, { status: tab === "scheduled" ? "scheduled,claimed" : tab, data })
+      .then(setItems).catch((e) => setListError(errorText(e, "Could not load this list.")));
   }, [agentId, tab, data, rules]);
 
   const usableTemplates = useMemo(() => (cat?.templates ?? []).filter((t) => t.usable && t.mapping), [cat]);
@@ -111,7 +116,7 @@ export default function SalesFollowupsPage() {
       return;
     }
     setEditing(r.id);
-    const { id: _id, trigger_words: _t, created_at: _c, updated_at: _u, counts: _n, ...rest } = r;
+    const { id: _id, trigger_words: _t, created_at: _c, updated_at: _u, counts: _n, active_since: _s, ...rest } = r;
     setDraft(rest);
   }
 
@@ -203,10 +208,11 @@ export default function SalesFollowupsPage() {
               </select>
             </Field>
             <Field label={`How long ${delayWords(draft.trigger)}`}
-              hint={draft.trigger === "no_reply" || draft.trigger === "stage_stuck" ? "At least 30 minutes." : undefined}>
+              hint={SILENCE_TRIGGERS.includes(draft.trigger)
+                ? "At least half an hour. Customers already overdue when you switch this on are not messaged." : undefined}>
               <div className="flex gap-2">
-                <input type="number" min={0} className={input} value={Math.round(draft.delay_minutes / 60)}
-                  onChange={(e) => set({ delay_minutes: Math.max(0, Number(e.target.value) || 0) * 60 })} />
+                <input type="number" min={0} step={0.5} className={input} value={Math.round(draft.delay_minutes / 6) / 10}
+                  onChange={(e) => set({ delay_minutes: Math.round(Math.max(0, Number(e.target.value) || 0) * 60) })} />
                 <span className="self-center text-sm text-text-muted">hours</span>
               </div>
             </Field>
@@ -287,10 +293,21 @@ export default function SalesFollowupsPage() {
               </div>
             </Field>
             <label className="flex items-center gap-2 text-sm text-text">
-              <input type="checkbox" checked={draft.cancel_on_reply ?? draft.trigger !== "date_approaching"}
+              <input type="checkbox" checked={draft.cancel_on_reply ?? SILENCE_TRIGGERS.includes(draft.trigger)}
                 onChange={(e) => set({ cancel_on_reply: e.target.checked })} />
               Cancel when the customer replies
             </label>
+            {draft.trigger === "date_approaching" && (
+              <label className="flex items-start gap-2 text-sm text-text">
+                <input type="checkbox" className="mt-1" checked={draft.confirmed_date_only}
+                  onChange={(e) => set({ confirmed_date_only: e.target.checked })} />
+                <span>Only for dates a person has confirmed
+                  <span className="block text-xs text-text-dim">
+                    A date the customer asked for is a request. Confirm it on the lead. If you untick this, the message says the date is requested, not confirmed.
+                  </span>
+                </span>
+              </label>
+            )}
             <label className="flex items-center gap-2 text-sm text-text">
               <input type="checkbox" checked={draft.enabled} onChange={(e) => set({ enabled: e.target.checked })} />
               Switched on
@@ -310,7 +327,8 @@ export default function SalesFollowupsPage() {
           <DataScopeToggle value={data} onChange={setData} />
         </div>
         <div className="px-5"><TestDataBanner scope={data} /></div>
-        {items === null ? <LoadingSpinner /> : items.length === 0 ? (
+        {listError ? <p role="alert" className="px-5 py-4 text-sm text-danger">{listError}</p>
+          : items === null ? <LoadingSpinner /> : items.length === 0 ? (
           <p className="px-5 py-4 text-sm text-text-dim">Nothing here.</p>
         ) : (
           <table className="w-full text-sm">
@@ -335,7 +353,10 @@ export default function SalesFollowupsPage() {
                   <td className="py-2 text-text-muted">
                     {tab === "scheduled" || tab === "sent" ? (
                       <>#{f.attempt}{f.kind ? ` · ${f.kind === "template" ? "template" : "saved message"}` : ""}
-                        {f.replied_at && <Badge tone="success" className="ml-1.5">Replied</Badge>}
+                        {f.replied_at && (
+                          <Badge tone="success" className="ml-1.5">{f.reply_match === "exact" ? "Replied to this" : "Likely replied"}</Badge>
+                        )}
+                        {f.status === "claimed" && <Badge tone="info" className="ml-1.5">Being sent</Badge>}
                         {tab === "scheduled" && f.reason && <span className="block text-xs text-text-dim">{f.reason}</span>}</>
                     ) : f.reason}
                   </td>

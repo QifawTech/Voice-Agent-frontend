@@ -578,7 +578,7 @@ export interface MetaTemplate {
   header_text: string;
   body: string;
   footer: string;
-  buttons: { type: string; text: string; url?: string }[];
+  buttons: { type: string; text: string; url?: string; default_action?: string }[];
   slots: TemplateSlot[];
   example_text: string;
   mapping: TemplateMapping | null;
@@ -640,6 +640,8 @@ export interface FollowupRuleInput {
   template_id: string | null;
   max_attempts: number;
   cancel_on_reply: boolean | null;
+  /** Date reminders: only for a date a person confirmed. A date the customer asked for is a request. */
+  confirmed_date_only: boolean;
   quiet_start: string;
   quiet_end: string;
 }
@@ -648,10 +650,15 @@ export interface FollowupRule extends FollowupRuleInput {
   id: string;
   trigger_words: string;
   cancel_on_reply: boolean;
+  /** When the rule began to count. Customers already overdue at that moment are not messaged. */
+  active_since: string | null;
   created_at: string;
   updated_at: string;
   counts: Record<string, number>;
 }
+
+/** How we know a reply was to this message: WhatsApp told us, or it was the last thing we had sent. */
+export type ReplyMatch = "exact" | "inferred" | null;
 
 export type FollowupStatus = "scheduled" | "claimed" | "sent" | "cancelled" | "skipped" | "failed" | "uncertain";
 
@@ -671,6 +678,7 @@ export interface Followup {
   reason: string | null;
   sent_at: string | null;
   replied_at: string | null;
+  reply_match: ReplyMatch;
   finished_at: string | null;
   created_at: string;
   message_id: string | null;
@@ -681,7 +689,7 @@ export interface BroadcastAudience {
   stages?: string[];
   campaign_ids?: string[];
   offering_ids?: string[];
-  conditions?: { field: string; op: string; value?: unknown }[];
+  fields?: { field: string; op: string; value?: unknown }[];
 }
 
 export interface BroadcastInput {
@@ -695,6 +703,7 @@ export interface BroadcastInput {
 export interface BroadcastStats {
   recipients: number; pending: number; sent: number; delivered: number; read: number; replied: number;
   failed: number; uncertain: number; skipped: number; cancelled: number; unsubscribed: number;
+  replied_exact: number; replied_inferred: number;
   skipped_reasons: { code: string; reason: string; count: number }[];
 }
 
@@ -711,23 +720,31 @@ export interface Broadcast {
   confirmed_by: string | null;
   confirmed_at: string | null;
   confirmed_recipients: number | null;
+  /** What was confirmed: the template's words, its values and the audience, as they were then. */
+  confirmed: { template?: { name: string; language: string; category: string | null; body: string } } | null;
   started_at: string | null;
   completed_at: string | null;
   cancelled_at: string | null;
   created_at: string;
   stats?: BroadcastStats;
   note?: string;
+  /** Only in the answer to a confirmation: how many are going, and how many no longer qualified. */
+  scheduled_now?: number;
+  skipped_now?: number;
 }
 
 export interface BroadcastRecipient {
   id: string; customer: string; test_chat: boolean; conversation_id: string | null; status: string;
   message_status: string | null; delivered_at: string | null; read_at: string | null; replied_at: string | null;
+  reply_match: ReplyMatch; unsubscribed_at: string | null;
   sent_at: string | null; reason_code: string | null; reason: string;
 }
 
 export interface BroadcastDetail extends Broadcast { recipients: BroadcastRecipient[] }
 
 export interface BroadcastPreview {
+  /** Names exactly this list of people and this content. The confirmation sends it back. */
+  preview_token: string | null;
   matched: number;
   eligible: number;
   template_problem: Problem | null;
@@ -744,17 +761,17 @@ export interface ChatAutomation {
   window_open: boolean;
   window_closes_at: string | null;
   promotions_paused_at: string | null;
-  followups: { id: string; rule: string; status: FollowupStatus; due_at: string; attempt: number; reason: string | null; sent_at: string | null; replied_at: string | null }[];
-  broadcasts: { id: string; name: string; status: string; sent_at: string | null; replied_at: string | null; reason: string | null }[];
+  followups: { id: string; rule: string; status: FollowupStatus; due_at: string; attempt: number; reason: string | null; sent_at: string | null; replied_at: string | null; reply_match: ReplyMatch }[];
+  broadcasts: { id: string; name: string; status: string; sent_at: string | null; replied_at: string | null; reply_match: ReplyMatch; reason: string | null }[];
   templates: { id: string; name: string; language: string; category: string | null; marketing: boolean; allowed: boolean }[];
 }
 
 export interface FollowupMetrics {
-  scheduled_now: number; sent: number; replied: number; reply_rate: number | null; cancelled: number;
+  scheduled_now: number; sent: number; replied: number; replied_exact: number; replied_inferred: number; reply_rate: number | null; cancelled: number;
   skipped: number; failed: number; stopped_reasons: { code: string; reason: string; count: number }[];
 }
 
 export interface BroadcastMetrics {
-  started: number; sent: number; delivered: number; read: number; replied: number; unsubscribed: number;
-  reply_rate: number | null;
+  started: number; sent: number; delivered: number; read: number; replied: number; replied_exact: number;
+  replied_inferred: number; unsubscribed: number; reply_rate: number | null;
 }

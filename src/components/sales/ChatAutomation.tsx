@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { BellOff, Megaphone, Send, ShieldCheck } from "lucide-react";
 import Badge from "@/components/shared/Badge";
 import Button from "@/components/shared/Button";
+import LoadFailed from "@/components/shared/LoadFailed";
 import { input } from "@/components/sales/MetaTemplates";
 import { when } from "@/components/sales/LeadPanel";
 import { chatAutomationApi, consentApi, errorText, newClientId, templatesApi } from "@/api/sales";
@@ -23,19 +24,24 @@ const STATUS_TONE: Record<string, "neutral" | "info" | "success" | "warning" | "
 
 export function useChatAutomation(agentId: string, conversationId: string, version: unknown) {
   const [data, setData] = useState<ChatAutomation | null>(null);
+  const [failed, setFailed] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    chatAutomationApi.get(agentId, conversationId).then(setData).catch(() => setData(null));
+    let current = true; // an answer for the chat that was open before must not show in this one
+    chatAutomationApi.get(agentId, conversationId)
+      .then((d) => { if (current) { setData(d); setFailed(false); } })
+      .catch(() => { if (current) { setData(null); setFailed(true); } });
+    return () => { current = false; };
   }, [agentId, conversationId, version, tick]);
-  return { data, reload: () => setTick((t) => t + 1) };
+  return { data, failed, reload: () => setTick((t) => t + 1) };
 }
 
 export default function ChatAutomationPanel({ agentId, conversationId, version }: { agentId: string; conversationId: string; version: unknown }) {
-  const { data, reload } = useChatAutomation(agentId, conversationId, version);
+  const { data, failed, reload } = useChatAutomation(agentId, conversationId, version);
   const [recording, setRecording] = useState(false);
   const [evidence, setEvidence] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  if (!data) return null;
+  if (!data) return failed ? <LoadFailed what="Consent and follow-ups" retry={reload} /> : null;
   const c = data.consent;
 
   async function record(action: "grant" | "revoke") {
@@ -113,7 +119,7 @@ export default function ChatAutomationPanel({ agentId, conversationId, version }
             <p key={f.id} className="text-text-muted">
               <Badge tone={STATUS_TONE[f.status]}>{f.status}</Badge> {f.rule} #{f.attempt} ·{" "}
               {f.status === "scheduled" ? `due ${when(f.due_at)}` : when(f.sent_at ?? f.due_at)}
-              {f.replied_at && <Badge tone="success" className="ml-1">replied</Badge>}
+              {f.replied_at && <Badge tone="success" className="ml-1">{f.reply_match === "exact" ? "replied to this" : "likely replied"}</Badge>}
               {f.reason && f.status !== "sent" && <span className="block text-text-dim">{f.reason}</span>}
             </p>
           ))}
@@ -125,7 +131,7 @@ export default function ChatAutomationPanel({ agentId, conversationId, version }
           {data.broadcasts.slice(0, 8).map((b) => (
             <p key={b.id} className="text-text-muted">
               <Megaphone size={11} className="mr-1 inline" />{b.name} · <Badge tone={STATUS_TONE[b.status]}>{b.status}</Badge>
-              {b.replied_at && <Badge tone="success" className="ml-1">replied</Badge>}
+              {b.replied_at && <Badge tone="success" className="ml-1">{b.reply_match === "exact" ? "replied to this" : "likely replied"}</Badge>}
               {b.reason && b.status !== "sent" && <span className="block text-text-dim">{b.reason}</span>}
             </p>
           ))}
@@ -140,7 +146,7 @@ export default function ChatAutomationPanel({ agentId, conversationId, version }
  * The only thing WhatsApp accepts then is an approved template.
  */
 export function TemplateSender({ agentId, conversationId, onSent }: { agentId: string; conversationId: string; onSent: (note: string) => void }) {
-  const { data } = useChatAutomation(agentId, conversationId, null);
+  const { data, failed, reload } = useChatAutomation(agentId, conversationId, null);
   const [chosen, setChosen] = useState("");
   const [preview, setPreview] = useState<TemplatePreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -149,10 +155,15 @@ export function TemplateSender({ agentId, conversationId, onSent }: { agentId: s
 
   useEffect(() => {
     setPreview(null);
-    if (chosen) templatesApi.preview(agentId, chosen, conversationId).then(setPreview).catch(() => setPreview(null));
+    if (!chosen) return;
+    let current = true;
+    templatesApi.preview(agentId, chosen, conversationId)
+      .then((p) => { if (current) setPreview(p); })
+      .catch((e) => { if (current) setErr(errorText(e, "Could not show the message. Choose the template again.")); });
+    return () => { current = false; };
   }, [agentId, chosen, conversationId]);
 
-  if (!data) return null;
+  if (!data) return failed ? <LoadFailed what="The approved templates" retry={reload} /> : null;
   const options = data.templates;
   const pick = options.find((t) => t.id === chosen);
 
