@@ -722,6 +722,8 @@ const COLUMNS: { key: keyof CampaignAnalytics["campaigns"][number]; label: strin
   { key: "replies_sent", label: "Replies" },
   { key: "needed_human", label: "Needed a person" },
   { key: "ignored_arrivals", label: "Came after it ended" },
+  { key: "leads", label: "Leads" },
+  { key: "confirmed_conversions", label: "Won (confirmed)" },
 ];
 
 function Performance({ agentId }: { agentId: string }) {
@@ -798,7 +800,7 @@ function Performance({ agentId }: { agentId: string }) {
                       <Td key={col.key} className="text-right tabular-nums">
                         {c.campaign_id === null && ["enquiries", "unique_customers", "new_customers", "returning_customers", "engaged_conversations", "ignored_arrivals"].includes(col.key)
                           ? "—"
-                          : (c[col.key] as number)}
+                          : ((c[col.key] as number | undefined) ?? 0)}
                       </Td>
                     ))}
                   </tr>

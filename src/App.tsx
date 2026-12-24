@@ -29,6 +29,7 @@ import SalesTestChatPage from "@/pages/SalesTestChatPage";
 import SalesMessagesPage from "@/pages/SalesMessagesPage";
 import SalesCatalogPage from "@/pages/SalesCatalogPage";
 import SalesCampaignsPage from "@/pages/SalesCampaignsPage";
+import SalesLeadsPage from "@/pages/SalesLeadsPage";
 import SalesSettingsPage from "@/pages/SalesSettingsPage";
 
 export default function App() {
@@ -143,6 +144,14 @@ export default function App() {
             element={
               <AgentTypeGate allow={["sales"]}>
                 <SalesCatalogPage />
+              </AgentTypeGate>
+            }
+          />
+          <Route
+            path="sales-leads"
+            element={
+              <AgentTypeGate allow={["sales"]}>
+                <SalesLeadsPage />
               </AgentTypeGate>
             }
           />

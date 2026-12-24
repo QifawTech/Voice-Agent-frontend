@@ -4,6 +4,16 @@ import type {
   CampaignAnalytics,
   CampaignInput,
   CampaignLink,
+  ConversationDetail,
+  Escalation,
+  Lead,
+  LeadAnalytics,
+  LeadDetail,
+  LeadPatch,
+  ManualReplyIn,
+  ManualReplyResult,
+  SalesNote,
+  TeamMember,
   ImportResult,
   Knowledge,
   Offer,
@@ -139,6 +149,11 @@ export function errorText(e: unknown, fallback: string): string {
   const detail = (e as { response?: { data?: { detail?: unknown } } })?.response?.data?.detail;
   if (typeof detail === "string") return detail;
   if (Array.isArray(detail) && detail[0]?.msg) return String(detail[0].msg);
+  if (detail && typeof detail === "object") {
+    const d = detail as { message?: unknown; fields?: Record<string, unknown> };
+    if (typeof d.message === "string") return d.message;
+    if (d.fields) return Object.entries(d.fields).map(([k, v]) => `${k}: ${String(v)}`).join("; ");
+  }
   return fallback;
 }
 
@@ -171,4 +186,54 @@ export async function campaignQrUrl(agentId: string, id: string, format: "svg" |
     responseType: "blob",
   });
   return URL.createObjectURL(data);
+}
+
+// ---------------------------------------------------------------- phase 4: inbox and leads
+
+export interface InboxFilter {
+  q?: string;
+  show?: "all" | "unread" | "attention" | "taken_over" | "opted_out" | "test";
+  stage?: string;
+  campaign_id?: string;
+}
+
+export const inboxApi = {
+  list: async (agentId: string, params: InboxFilter = {}) =>
+    (await client.get<SalesConversation[]>(`${base(agentId)}/inbox`, { params })).data,
+  detail: async (agentId: string, id: string) =>
+    (await client.get<ConversationDetail>(`${base(agentId)}/inbox/${id}`)).data,
+  read: async (agentId: string, id: string) =>
+    (await client.post<ConversationDetail>(`${base(agentId)}/inbox/${id}/read`)).data,
+  takeOver: async (agentId: string, id: string) =>
+    (await client.post<ConversationDetail>(`${base(agentId)}/inbox/${id}/takeover`)).data,
+  resume: async (agentId: string, id: string) =>
+    (await client.post<ConversationDetail>(`${base(agentId)}/inbox/${id}/resume`)).data,
+  reply: async (agentId: string, id: string, body: ManualReplyIn) =>
+    (await client.post<ManualReplyResult>(`${base(agentId)}/inbox/${id}/messages`, body)).data,
+  note: async (agentId: string, id: string, body: string) =>
+    (await client.post<SalesNote>(`${base(agentId)}/inbox/${id}/notes`, { body })).data,
+  resolve: async (agentId: string, escalationId: string, note = "") =>
+    (await client.post<Escalation>(`${base(agentId)}/escalations/${escalationId}/resolve`, { note })).data,
+};
+
+export const leadsApi = {
+  list: async (agentId: string, params: { q?: string; stage?: string; kind?: string; campaign_id?: string; assigned?: string } = {}) =>
+    (await client.get<Lead[]>(`${base(agentId)}/leads`, { params })).data,
+  get: async (agentId: string, id: string) => (await client.get<LeadDetail>(`${base(agentId)}/leads/${id}`)).data,
+  create: async (agentId: string, body: { conversation_id: string; title?: string; offering_ids?: string[] }) =>
+    (await client.post<LeadDetail>(`${base(agentId)}/leads`, body)).data,
+  update: async (agentId: string, id: string, body: LeadPatch) =>
+    (await client.patch<LeadDetail>(`${base(agentId)}/leads/${id}`, body)).data,
+  move: async (agentId: string, id: string, body: { stage: string; note?: string; won_value?: string }) =>
+    (await client.post<LeadDetail>(`${base(agentId)}/leads/${id}/stage`, body)).data,
+  team: async (agentId: string) => (await client.get<TeamMember[]>(`${base(agentId)}/team`)).data,
+  analytics: async (agentId: string, params: { since?: string; until?: string } = {}) =>
+    (await client.get<LeadAnalytics>(`${base(agentId)}/lead-analytics`, { params })).data,
+};
+
+/** A fresh id for one press of Send, so a double click or retry is one message. */
+export function newClientId(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }

@@ -7,13 +7,27 @@ export interface SalesFieldDef {
   options?: string[];
   description_for_ai?: string | null;
   required_to_qualify?: boolean;
+  /** Lead fields only: the common slot this field fills, for the inbox and analytics. */
+  role?: "budget" | "expected_date" | "requirements" | null;
 }
 
 export interface SalesStageDef {
   key: string;
   label: string;
   kind: "open" | "won" | "lost";
-  ai_may_set: boolean;
+  /** Whether the assistant may move a lead here by itself. Left out: yes for open and lost, no for won. */
+  ai_may_set?: boolean | null;
+}
+
+export interface SalesCondition {
+  field: string;
+  op: "present" | "equals" | "in" | "gte" | "lte";
+  value?: unknown;
+}
+
+export interface SalesRule {
+  stage: string;
+  all: SalesCondition[];
 }
 
 export interface SalesConfig {
@@ -30,7 +44,11 @@ export interface SalesConfig {
   offering_attributes: SalesFieldDef[];
   lead_fields: SalesFieldDef[];
   pipeline_stages: SalesStageDef[];
-  qualification_rules: unknown[];
+  qualification_rules: SalesRule[];
+  pause_ai_on_escalation?: boolean;
+  notify_on_escalation?: boolean;
+  notify_email?: string;
+  start_reply?: string;
   campaign_objectives?: { key: string; label: string }[];
   [k: string]: unknown;
 }
@@ -67,6 +85,15 @@ export interface SalesConversation {
   campaign_name?: string | null;
   acquisition_source?: "campaign" | "direct" | null;
   acquisition_campaign_id?: string | null;
+  lead_id?: string | null;
+  lead_stage?: string | null;
+  lead_stage_label?: string | null;
+  lead_stage_kind?: "open" | "won" | "lost" | null;
+  /** Questions waiting for a person in this chat. */
+  open_questions?: number;
+  taken_over_at?: string | null;
+  last_message?: string | null;
+  last_message_at?: string | null;
 }
 
 export interface SalesMessage {
@@ -87,6 +114,9 @@ export interface SalesMessage {
   tapped_button_id: string | null;
   /** The verified items an AI reply was built from (name, price, offer...). */
   facts: Record<string, string | number | null>[];
+  /** For a reply typed by a person: who sent it. */
+  sent_by?: string | null;
+  error_code?: string | null;
 }
 
 export interface SimulateResult {
@@ -292,6 +322,8 @@ export interface CampaignStats {
   replies_sent: number;
   needed_human: number;
   ignored_arrivals: number;
+  leads?: number;
+  confirmed_conversions?: number;
 }
 
 export interface CampaignAnalytics {
@@ -300,5 +332,172 @@ export interface CampaignAnalytics {
   definitions: Record<string, string>;
   campaigns: CampaignStats[];
   not_from_campaigns: CampaignStats;
+  note: string;
+}
+
+// ---------------------------------------------------------------- phase 4: leads and the inbox
+
+export type DetailSource = "ai" | "customer" | "owner";
+
+export interface LeadField {
+  key: string;
+  label: string;
+  type: string;
+  role: string | null;
+  options: string[];
+  required_to_qualify: boolean;
+  value: unknown;
+  source: DetailSource | null;
+  at: string | null;
+  by: string | null;
+  suggestion: { value: unknown; source?: string; at?: string; note?: string } | null;
+}
+
+export interface Escalation {
+  id: string;
+  conversation_id: string;
+  lead_id: string | null;
+  question: string;
+  reason_code: string;
+  reason: string;
+  status: "open" | "resolved";
+  times_raised: number;
+  first_raised_at: string;
+  last_raised_at: string;
+  notify_status: string;
+  resolved_at: string | null;
+  resolved_by_name: string;
+  resolution_note: string;
+}
+
+export interface SalesNote {
+  id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
+export interface LeadActivity {
+  id: string;
+  at: string;
+  actor: string;
+  actor_name: string;
+  kind: string;
+  data: Record<string, unknown>;
+}
+
+export interface NamedRef {
+  id: string;
+  name: string;
+}
+
+export interface Lead {
+  id: string;
+  conversation_id: string;
+  contact_id: string;
+  customer_name: string | null;
+  customer_number: string;
+  opted_out: boolean;
+  title: string;
+  stage: string;
+  stage_label: string;
+  stage_kind: "open" | "won" | "lost";
+  owner_only_stage: boolean;
+  fields: LeadField[];
+  offerings: NamedRef[];
+  source: string;
+  first_campaign: NamedRef | null;
+  current_campaign: NamedRef | null;
+  acquisition_source: string | null;
+  acquisition_campaign: NamedRef | null;
+  assigned_user: NamedRef | null;
+  created_by: "auto" | "backfill" | "owner";
+  is_returning: boolean;
+  previous_lead_id: string | null;
+  last_interaction_at: string | null;
+  qualified: boolean | null;
+  qualified_at: string | null;
+  won_at: string | null;
+  won_value: string | null;
+  won_note: string;
+  lost_at: string | null;
+  lost_reason: string;
+  closed_at: string | null;
+  created_at: string;
+  summary: string;
+  open_questions: Escalation[];
+}
+
+export interface LeadDetail extends Lead {
+  activities: LeadActivity[];
+  notes: SalesNote[];
+}
+
+export interface ReplyPermission {
+  allowed: boolean;
+  code: string | null;
+  reason: string;
+  opted_out: boolean;
+  window_closes_at: string | null;
+}
+
+export interface ConversationDetail {
+  conversation: SalesConversation;
+  lead: Lead | null;
+  escalations: Escalation[];
+  notes: SalesNote[];
+  reply: ReplyPermission;
+  taken_over_by_name: string | null;
+  other_leads: { id: string; title: string; stage: string; stage_label: string; stage_kind: string; closed: boolean; created_at: string }[];
+}
+
+export interface ManualReplyIn {
+  kind: "text" | "media" | "saved";
+  text?: string;
+  media_id?: string;
+  saved_message_id?: string;
+  client_id: string;
+}
+
+export interface ManualReplyResult {
+  message: SalesMessage;
+  took_over: boolean;
+  note: string;
+}
+
+export interface LeadPatch {
+  title?: string;
+  assigned_user_id?: string;
+  unassign?: boolean;
+  fields?: Record<string, unknown>;
+  confirm?: string[];
+  accept_suggestions?: string[];
+  dismiss_suggestions?: string[];
+  offering_ids?: string[];
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export interface LeadAnalytics {
+  since: string;
+  until: string;
+  total_leads: number;
+  new_leads: number;
+  returning_leads: number;
+  qualified_leads: number | null;
+  needs_attention: number;
+  open_leads: number;
+  won: number;
+  lost: number;
+  won_value_recorded: string | null;
+  won_with_value: number;
+  conversion_rate: number | null;
+  by_stage: { stage: string; label: string; kind: string; leads: number }[];
+  by_campaign: { campaign_id: string | null; name: string; leads: number; qualified: number; won: number; lost: number; conversion_rate: number | null }[];
+  definitions: Record<string, string>;
   note: string;
 }

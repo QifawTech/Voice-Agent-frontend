@@ -6,6 +6,7 @@ import Button from "@/components/shared/Button";
 import Field from "@/components/shared/Field";
 import { Card, CardHeader } from "@/components/shared/Card";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
+import PipelineEditor from "@/components/sales/PipelineEditor";
 import { useAgentStore } from "@/stores/agentStore";
 import {
   applySalesPreset,
@@ -23,7 +24,7 @@ import type { SalesPreset, SalesSettings, SavedMessage } from "@/types/sales";
  *
  * Nothing on this page is about one industry. A saree shop, a builder and a
  * software firm use the same page; a starter pack fills in the lead fields
- * and stages that fit them, and each can be changed later.
+ * and stages that fit them, and each can be changed below (PipelineEditor).
  */
 
 const input =
@@ -203,8 +204,8 @@ export default function SalesSettingsPage() {
 
       <Card className="pb-5">
         <CardHeader
-          title="What you sell, and what you track"
-          subtitle="A starter pack sets the details collected about each enquiry and the stages it moves through."
+          title="Start from a starter pack"
+          subtitle="Ready-made stages, details and rules for common kinds of business. Change any of them below."
         />
         <div className="grid gap-3 px-5 pt-4 sm:grid-cols-2">
           {presets.map((p) => (
@@ -219,32 +220,12 @@ export default function SalesSettingsPage() {
             </button>
           ))}
         </div>
-        <div className="grid gap-5 px-5 pt-5 sm:grid-cols-2">
-          <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-dim">Details collected</p>
-            <ul className="space-y-1 text-sm text-text">
-              {settings.config.lead_fields.length === 0 && <li className="text-text-dim">None yet.</li>}
-              {settings.config.lead_fields.map((f) => (
-                <li key={f.key}>
-                  {f.label}
-                  {f.required_to_qualify && <span className="text-text-dim"> · needed to qualify</span>}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-dim">Stages</p>
-            <ol className="space-y-1 text-sm text-text">
-              {settings.config.pipeline_stages.map((s) => (
-                <li key={s.key}>
-                  {s.label}
-                  {s.kind === "won" && <span className="text-text-dim"> · confirmed by you, never by the assistant</span>}
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
+        <p className="px-5 pt-4 text-xs text-text-dim">
+          A starter pack replaces the stages, details and rules below. Your business name and messages are kept.
+        </p>
       </Card>
+
+      {agent && <PipelineEditor agentId={agent.id} settings={settings} onSaved={take} />}
     </div>
   );
 }

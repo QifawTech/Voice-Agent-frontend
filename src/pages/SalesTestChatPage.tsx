@@ -218,7 +218,7 @@ export default function SalesTestChatPage() {
             </dl>
           </Card>
           <Card className="pb-4">
-            <CardHeader title="Details noted" subtitle="Temporary. Full lead management comes in a later phase." />
+            <CardHeader title="Details noted" subtitle="Saved on this customer's lead. See and change them in Leads or Conversations." />
             <div className="px-5 pt-3 text-sm">
               {captured.length === 0 ? (
                 <p className="text-text-dim">Nothing yet.</p>
