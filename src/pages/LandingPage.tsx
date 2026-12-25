@@ -344,9 +344,10 @@ export default function LandingPage() {
             </span>
             Voice Agent
           </div>
-          <p className="text-xs text-text-dim">
-            © {new Date().getFullYear()} Voice Agent · Orders, reminders and collections by voice
-          </p>
+          <div className="flex items-center gap-4 text-xs text-text-dim">
+            <Link to="/privacy" className="hover:text-text">Privacy Policy</Link>
+            <p>© {new Date().getFullYear()} Voice Agent · Orders, reminders and collections by voice</p>
+          </div>
         </div>
       </footer>
     </div>
