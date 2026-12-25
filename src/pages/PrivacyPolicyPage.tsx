@@ -8,11 +8,13 @@ import { Link } from "react-router-dom";
  * unless there is a public page that says plainly what we collect, why, who
  * else sees it, and how to make us delete it. It must open without a login.
  *
- * Check the three values below before sending this URL to Meta.
+ * The three values below were checked with the owner on 25 Dec 2026. The
+ * email is temporary: swap it for a company address (with forwarding) when
+ * one exists, and update LAST_UPDATED.
  */
 const PRODUCT_NAME = "Catice";
-const CONTACT_EMAIL = "privacy@catice.in";
-const LAST_UPDATED = "24 December 2026";
+const CONTACT_EMAIL = "arsathpersonal44@gmail.com";
+const LAST_UPDATED = "25 December 2026";
 
 type Section = { id: string; title: string; body: React.ReactNode };
 
@@ -144,8 +146,8 @@ const SECTIONS: Section[] = [
             speech into text and text into a natural voice during calls.
           </li>
           <li>
-            <strong>AI language model providers</strong> (such as DeepSeek, accessed directly or via
-            OpenRouter): to understand what a person said and write a reply.
+            <strong>AI language model providers</strong> (such as models accessed through
+            OpenRouter, and DeepSeek): to understand what a person said and write a reply.
           </li>
           <li><strong>Call infrastructure</strong> (LiveKit and telephone carriers): to connect voice calls.</li>
           <li><strong>Email delivery</strong>: to send account and notification emails.</li>
