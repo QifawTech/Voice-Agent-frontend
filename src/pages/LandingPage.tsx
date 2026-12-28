@@ -9,15 +9,21 @@ import {
   SlidersHorizontal,
   PhoneCall,
   LayoutDashboard,
+  MessageSquareText,
+  ShieldCheck,
 } from "lucide-react";
 import Button from "@/components/shared/Button";
 
 /** Native script first, so a visitor sees their own language before English. */
 const LANGUAGES = ["English", "தமிழ் Tamil", "తెలుగు Telugu", "ಕನ್ನಡ Kannada", "മലയാളം Malayalam"];
 
+/** Product and company names. The company name must match the WhatsApp Business account. */
+const PRODUCT = "Catice";
+const COMPANY = "Qifaw Technologies";
+
 /**
- * The three agents the platform runs today (AgentType: restaurant, nudge,
- * vasool). Each card says what goes wrong without it, then what it does.
+ * The four agents the platform runs today (AgentType: restaurant, nudge,
+ * vasool, sales). Each card says what goes wrong without it, then what it does.
  */
 const AGENTS = [
   {
@@ -36,18 +42,29 @@ const AGENTS = [
     problem: "Amma lives alone, has a basic phone, and forgets her 9pm tablet.",
     points: [
       "Calls her in Tamil at the right time, every day",
-      "Calls again if she doesn't answer",
+      "Calls again if she doesn't answer, or sends a WhatsApp reminder",
       "Her son sees a green tick when she confirms",
     ],
+    note: "Reminds people about medicine they already take. We don't sell or deliver medicine.",
   },
   {
     icon: IndianRupee,
-    name: "Payment collection",
+    name: "Payment reminders",
     problem: "Customers owe you money, and chasing them takes your whole afternoon.",
     points: [
-      "Reminds customers about unpaid invoices",
+      "Reminds your customers about bills they owe, by call or WhatsApp",
       "Speaks politely, in their own language",
       "Shows you who has paid and who still owes",
+    ],
+  },
+  {
+    icon: MessageSquareText,
+    name: "WhatsApp sales assistant",
+    problem: "Customers message your shop on WhatsApp, and nobody replies for hours.",
+    points: [
+      "Answers questions from your own catalogue and prices",
+      "Hands the chat to you when a person is needed",
+      "Replies from your business's own WhatsApp number",
     ],
   },
 ];
@@ -62,8 +79,8 @@ const STEPS = [
   {
     k: "02",
     icon: PhoneCall,
-    title: "It makes or takes the call",
-    body: "A real phone call, on any phone. Nobody has to install an app or press number buttons.",
+    title: "It calls or messages",
+    body: "A real phone call on any phone, or a WhatsApp message. Nobody has to install anything new.",
   },
   {
     k: "03",
@@ -74,7 +91,7 @@ const STEPS = [
 ];
 
 const FACTS = [
-  { value: "3", label: "Agents, one dashboard" },
+  { value: "4", label: "Agents, one dashboard" },
   { value: "5", label: "Indian languages" },
   { value: "24/7", label: "Calls at any hour" },
   { value: "Any", label: "Phone works, even basic ones" },
@@ -90,7 +107,8 @@ export default function LandingPage() {
             <div aria-hidden className="grid h-9 w-9 place-items-center rounded-full bg-accent">
               <span className="h-3.5 w-3.5 rounded-full bg-voice" />
             </div>
-            <span className="font-display text-lg font-bold tracking-tight">Voice Agent</span>
+            <span className="font-display text-lg font-bold tracking-tight">{PRODUCT}</span>
+            <span className="hidden text-xs font-medium text-text-dim sm:inline">by {COMPANY}</span>
           </div>
           <nav className="hidden items-center gap-8 text-sm font-medium text-text-muted md:flex">
             <a href="#agents" className="transition-colors hover:text-text">Agents</a>
@@ -121,14 +139,14 @@ export default function LandingPage() {
             className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-accent/15 bg-bg-card/70 px-3.5 py-1.5 text-xs font-semibold text-text backdrop-blur"
           >
             <span aria-hidden className="live-dot h-1.5 w-1.5 rounded-full bg-voice" />
-            Voice agents for Indian businesses and families
+            Voice and WhatsApp agents for Indian businesses and families
           </span>
 
           <h1
             className="animate-fade-up mt-6 text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl lg:text-[4.2rem]"
             style={{ animationDelay: "60ms" }}
           >
-            A voice that answers, reminds and follows up.
+            Calls and WhatsApp messages that answer, remind and follow up.
             <span className="block text-voice-ink">In their own language.</span>
           </h1>
 
@@ -137,7 +155,8 @@ export default function LandingPage() {
             style={{ animationDelay: "120ms" }}
           >
             Take restaurant orders over the phone. Remind Amma to take her tablet. Follow up on
-            unpaid bills. One platform, speaking Tamil, Telugu, Kannada, Malayalam and English.
+            unpaid bills. Answer your customers on WhatsApp. One platform, speaking Tamil, Telugu,
+            Kannada, Malayalam and English.
           </p>
 
           <div
@@ -233,14 +252,14 @@ export default function LandingPage() {
       {/* ── Agents ──────────────────────────────────────────────────── */}
       <section id="agents" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
         <div className="max-w-2xl">
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Three jobs a phone call does best.</h2>
+          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Four agents, one job each.</h2>
           <p className="mt-4 text-lg text-text-muted">
-            Each agent is built for one job. Run one, or all three from the same dashboard.
+            Each agent is built for one job. Run one, or all four from the same dashboard.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-4 lg:grid-cols-3">
-          {AGENTS.map(({ icon: Icon, name, problem, points }) => (
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {AGENTS.map(({ icon: Icon, name, problem, points, note }) => (
             <article
               key={name}
               className="flex flex-col rounded-2xl border border-border bg-bg-card p-6 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-border-light"
@@ -258,8 +277,23 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
+              {note && <p className="mt-4 text-xs leading-relaxed text-text-dim">{note}</p>}
             </article>
           ))}
+        </div>
+
+        {/* Who gets WhatsApp messages, in the same words as the privacy policy */}
+        <div className="mt-8 flex items-start gap-3 rounded-2xl border border-border bg-bg-card p-5">
+          <ShieldCheck size={20} className="mt-0.5 shrink-0 text-success" aria-hidden />
+          <p className="text-sm leading-relaxed text-text-muted">
+            <span className="font-semibold text-text">Messages people asked for.</span> Our WhatsApp
+            messages go only to people who agreed to get them, from the business they agreed with.
+            Anyone can reply <strong>STOP</strong> to stop them. Read our{" "}
+            <Link to="/privacy" className="font-medium text-text underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
       </section>
 
@@ -342,11 +376,11 @@ export default function LandingPage() {
             <span aria-hidden className="grid h-5 w-5 place-items-center rounded-full bg-accent">
               <span className="h-2 w-2 rounded-full bg-voice" />
             </span>
-            Voice Agent
+            {PRODUCT} by {COMPANY}
           </div>
           <div className="flex items-center gap-4 text-xs text-text-dim">
             <Link to="/privacy" className="hover:text-text">Privacy Policy</Link>
-            <p>© {new Date().getFullYear()} Voice Agent · Orders, reminders and collections by voice</p>
+            <p>© {new Date().getFullYear()} {COMPANY}, India · Orders, reminders and sales, by voice and WhatsApp</p>
           </div>
         </div>
       </footer>
