@@ -1,76 +1,95 @@
 import { Link } from "react-router-dom";
 import {
   AudioLines,
-  PhoneCall,
   Globe,
-  ShoppingCart,
-  IndianRupee,
-  BarChart3,
-  Code2,
   ArrowRight,
   Check,
   Clock,
   Headphones,
+  UtensilsCrossed,
+  BellRing,
+  IndianRupee,
+  MessageSquareText,
+  ShieldCheck,
 } from "lucide-react";
 import Button from "@/components/shared/Button";
 
+/** Product and company names. The company name must match the WhatsApp Business account. */
+const PRODUCT = "Catice";
+const COMPANY = "Qifaw Technologies";
+
 const LANGUAGES = ["English", "தமிழ் Tamil", "తెలుగు Telugu", "ಕನ್ನಡ Kannada", "മലയാളം Malayalam"];
 
-const FEATURES = [
+/**
+ * The four agents the platform runs (AgentType: restaurant, nudge, vasool,
+ * sales). Each card says what goes wrong without it, then what it does.
+ */
+const AGENTS = [
   {
-    icon: PhoneCall,
-    title: "Answers every call, 24/7",
-    body: "No busy tone, no missed order, no hold music. The agent picks up the first ring, every hour of every day.",
+    icon: UtensilsCrossed,
+    name: "Restaurant orders",
+    problem: "The phone rings during the dinner rush and nobody can pick up.",
+    points: [
+      "Answers every call and knows your menu",
+      "Confirms each item and reads back the total",
+      "Sends the order straight to your system",
+    ],
   },
   {
-    icon: Globe,
-    title: "Speaks your customer's language",
-    body: "English, Tamil, Telugu, Kannada and Malayalam — the caller is understood and answered in their own tongue.",
-  },
-  {
-    icon: ShoppingCart,
-    title: "Knows your menu",
-    body: "Connects to your ordering system, answers questions about items, and places real orders — not a message to call back.",
+    icon: BellRing,
+    name: "Care reminders",
+    problem: "Amma lives alone, has a basic phone, and forgets her 9pm tablet.",
+    points: [
+      "Calls her in Tamil at the right time, every day",
+      "Calls again if she doesn't answer, or sends a WhatsApp reminder",
+      "Her son sees a green tick when she confirms",
+    ],
+    note: "Reminds people about medicine they already take. We don't sell or deliver medicine.",
   },
   {
     icon: IndianRupee,
-    title: "Collects payment",
-    body: "Confirms the order and takes a UPI payment in the same call, so the kitchen gets a paid ticket.",
+    name: "Payment reminders",
+    problem: "Customers owe you money, and chasing them takes your whole afternoon.",
+    points: [
+      "Reminds your customers about bills they owe, by call or WhatsApp",
+      "Speaks politely, in their own language",
+      "Shows you who has paid and who still owes",
+    ],
   },
   {
-    icon: BarChart3,
-    title: "Every conversation, measured",
-    body: "Live analytics for orders, revenue, conversion and your top items — with the full transcript of each call.",
-  },
-  {
-    icon: Code2,
-    title: "Add it anywhere",
-    body: "A drop-in website widget or a phone number. One API key per tenant, multi-tenant from day one.",
+    icon: MessageSquareText,
+    name: "WhatsApp sales assistant",
+    problem: "Customers message your shop on WhatsApp, and nobody replies for hours.",
+    points: [
+      "Answers questions from your own catalogue and prices",
+      "Hands the chat to you when a person is needed",
+      "Replies from your business's own WhatsApp number",
+    ],
   },
 ];
 
 const STEPS = [
   {
     k: "01",
-    title: "A customer calls",
-    body: "They speak naturally, in their own language — no menus to press, no app to download.",
+    title: "Set it up once",
+    body: "Pick the agent, the language and the voice. Add your menu, your reminders, your invoices or your catalogue.",
   },
   {
     k: "02",
-    title: "The agent takes the order",
-    body: "It understands your menu, answers questions, confirms each item and reads back the running total.",
+    title: "It calls or messages",
+    body: "A real phone call on any phone, or a WhatsApp message. Nobody has to install anything new.",
   },
   {
     k: "03",
-    title: "It lands in your system",
-    body: "The order and payment are pushed to your backend and logged in your dashboard, ready for the kitchen.",
+    title: "You see what happened",
+    body: "An order placed, a tablet taken, a payment promised, a question answered. All in your dashboard.",
   },
 ];
 
 const STATS = [
+  { value: "4", label: "Agents, one dashboard" },
   { value: "5", label: "Indian languages" },
   { value: "24/7", label: "Always answering" },
-  { value: "<1s", label: "To pick up" },
   { value: "100%", label: "Calls transcribed" },
 ];
 
@@ -84,10 +103,11 @@ export default function LandingPage() {
             <div className="grid h-9 w-9 place-items-center rounded-xl border border-accent/25 bg-accent/10">
               <AudioLines size={18} strokeWidth={2} className="text-accent-light" />
             </div>
-            <span className="font-display text-lg font-semibold tracking-tight">Voice Agent</span>
+            <span className="font-display text-lg font-semibold tracking-tight">{PRODUCT}</span>
+            <span className="hidden text-xs text-text-dim sm:inline">by {COMPANY}</span>
           </div>
           <nav className="hidden items-center gap-8 text-sm text-text-muted md:flex">
-            <a href="#features" className="transition-colors hover:text-text">Features</a>
+            <a href="#agents" className="transition-colors hover:text-text">Agents</a>
             <a href="#how" className="transition-colors hover:text-text">How it works</a>
             <a href="#languages" className="transition-colors hover:text-text">Languages</a>
           </nav>
@@ -117,18 +137,18 @@ export default function LandingPage() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent/60" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
               </span>
-              Voice ordering for restaurants
+              Voice and WhatsApp agents for Indian businesses and families
             </span>
 
             <h1 className="mt-5 text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Your restaurant's phone,
-              <br />
-              answered by AI.
+              Calls and WhatsApp messages that answer, remind and follow up.
+              <span className="block text-accent-light">In their own language.</span>
             </h1>
 
             <p className="mt-5 max-w-md text-lg leading-relaxed text-text-muted">
-              A voice agent that takes orders over the phone — in your customer's language, around
-              the clock — and drops them straight into your system, paid.
+              Take restaurant orders over the phone. Remind Amma to take her tablet. Follow up on
+              unpaid bills. Answer your customers on WhatsApp. One platform, speaking Tamil, Telugu,
+              Kannada, Malayalam and English.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -146,11 +166,11 @@ export default function LandingPage() {
 
             <p className="mt-4 flex items-center gap-2 text-sm text-text-dim">
               <Check size={15} className="text-accent-light" />
-              Works with your existing ordering backend
+              Works on any phone. Nobody needs to install an app.
             </p>
           </div>
 
-          {/* Signature artifact: a live call in progress */}
+          {/* Signature artifact: a restaurant call in progress */}
           <div className="relative">
             <div className="sheen rounded-card border border-border bg-bg-card p-5 shadow-pop">
               <div className="flex items-center justify-between border-b border-border pb-3">
@@ -159,7 +179,7 @@ export default function LandingPage() {
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success/60" />
                     <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
                   </span>
-                  Live call
+                  Live call · Restaurant orders
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="rounded-chip border border-accent/25 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent-light">
@@ -179,7 +199,6 @@ export default function LandingPage() {
                 </Bubble>
               </div>
 
-              {/* Order forming + agent speaking */}
               <div className="flex items-center justify-between rounded-ctl border border-border bg-bg-subtle px-3.5 py-3">
                 <div>
                   <p className="text-xs text-text-dim">Order total</p>
@@ -195,6 +214,7 @@ export default function LandingPage() {
                 </span>
               </div>
             </div>
+            <p className="mt-3 text-center text-xs text-text-dim">Example call</p>
           </div>
         </div>
       </section>
@@ -211,40 +231,60 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ── Features ────────────────────────────────────────────────── */}
-      <section id="features" className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      {/* ── Agents ──────────────────────────────────────────────────── */}
+      <section id="agents" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
         <div className="max-w-2xl">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Everything a good order-taker does. On every call.
-          </h2>
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Four agents, one job each.</h2>
           <p className="mt-4 text-lg text-text-muted">
-            Not a voicemail, not a callback — a working order-taker that understands your menu and
-            your customers.
+            Each agent is built for one job. Run one, or all four from the same dashboard.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <div
-              key={title}
-              className="sheen rounded-card border border-border bg-bg-card p-6 transition-colors hover:border-border-light"
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {AGENTS.map(({ icon: Icon, name, problem, points, note }) => (
+            <article
+              key={name}
+              className="sheen flex flex-col rounded-card border border-border bg-bg-card p-6 transition-colors hover:border-border-light"
             >
               <div className="grid h-10 w-10 place-items-center rounded-ctl border border-accent/25 bg-accent/10 text-accent-light">
                 <Icon size={18} />
               </div>
-              <h3 className="mt-4 text-base font-semibold">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-text-muted">{body}</p>
-            </div>
+              <h3 className="mt-4 text-base font-semibold">{name}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-text-muted">{problem}</p>
+              <ul className="mt-4 space-y-2 border-t border-border pt-4">
+                {points.map((p) => (
+                  <li key={p} className="flex items-start gap-2 text-sm">
+                    <Check size={15} className="mt-0.5 shrink-0 text-success" aria-hidden />
+                    {p}
+                  </li>
+                ))}
+              </ul>
+              {note && <p className="mt-4 text-xs leading-relaxed text-text-dim">{note}</p>}
+            </article>
           ))}
+        </div>
+
+        {/* Who gets WhatsApp messages, in the same words as the privacy policy */}
+        <div className="mt-8 flex items-start gap-3 rounded-card border border-border bg-bg-card p-5">
+          <ShieldCheck size={20} className="mt-0.5 shrink-0 text-success" aria-hidden />
+          <p className="text-sm leading-relaxed text-text-muted">
+            <span className="font-semibold text-text">Messages people asked for.</span> Our WhatsApp
+            messages go only to people who agreed to get them, from the business they agreed with.
+            Anyone can reply <strong>STOP</strong> to stop them. Read our{" "}
+            <Link to="/privacy" className="font-medium text-text underline underline-offset-2">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </div>
       </section>
 
       {/* ── How it works ────────────────────────────────────────────── */}
       <section id="how" className="border-y border-border bg-bg-card/50">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">From ring to kitchen ticket</h2>
+          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">How it works</h2>
           <p className="mt-4 max-w-xl text-lg text-text-muted">
-            Three steps, no app for the customer and no new hardware for you.
+            No new hardware for you. No new app for the person on the other end.
           </p>
 
           <div className="mt-12 grid gap-8 md:grid-cols-3">
@@ -264,10 +304,10 @@ export default function LandingPage() {
       <section id="languages" className="mx-auto max-w-6xl px-4 py-20 text-center sm:px-6">
         <Globe size={28} className="mx-auto text-accent-light" />
         <h2 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-          Your customers don't switch to English. Neither should you.
+          People don't switch to English. Neither should your agent.
         </h2>
         <p className="mx-auto mt-4 max-w-xl text-lg text-text-muted">
-          The agent listens and replies in the language the caller chose — natively, not translated.
+          The agent listens and replies in the language the person speaks — natively, not translated.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-2.5">
           {LANGUAGES.map((l) => (
@@ -285,10 +325,10 @@ export default function LandingPage() {
       <section className="px-4 pb-20 sm:px-6">
         <div className="mx-auto max-w-6xl overflow-hidden rounded-lg bg-accent px-6 py-14 text-center text-on-accent sm:py-20">
           <h2 className="text-3xl font-semibold tracking-tight text-on-accent sm:text-4xl">
-            Let your phone take orders.
+            Give your phone a voice.
           </h2>
           <p className="mx-auto mt-4 max-w-md text-base text-on-accent/80">
-            Set up a voice agent for your restaurant and watch the first order come in.
+            Set up your first agent and see its first call or message today.
           </p>
           <div className="mt-8 flex justify-center">
             <Link to="/register">
@@ -305,11 +345,11 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 sm:flex-row sm:px-6">
           <div className="flex items-center gap-2 text-sm text-text-muted">
             <AudioLines size={16} className="text-accent-light" />
-            Voice Agent
+            {PRODUCT} by {COMPANY}
           </div>
           <div className="flex items-center gap-4 text-xs text-text-dim">
             <Link to="/privacy" className="hover:text-text">Privacy Policy</Link>
-            <p>© {new Date().getFullYear()} Voice Agent · Voice ordering for restaurants</p>
+            <p>© {new Date().getFullYear()} {COMPANY}, India · Orders, reminders and sales, by voice and WhatsApp</p>
           </div>
         </div>
       </footer>
