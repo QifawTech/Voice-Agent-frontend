@@ -312,6 +312,7 @@ export default function ChannelConfigPage() {
                 def={def}
                 current={current}
                 webhookUrl={webhookUrl}
+                agentType={agentType}
                 onSaved={(next) =>
                   setChannels((list) => list.map((c) => (c.channel === next.channel ? next : c)))
                 }
@@ -344,6 +345,7 @@ interface CardProps {
   def: ChannelDef;
   current: ChannelSettings;
   webhookUrl: string;
+  agentType: string | null;
   onSaved: (next: ChannelSettings) => void;
 }
 
@@ -364,8 +366,14 @@ function initialValues(def: ChannelDef, current: ChannelSettings): FormValues {
   return out;
 }
 
-function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) {
-  const [useOwn, setUseOwn] = useState(current.is_enabled);
+function ChannelCard({ agentId, def, current, webhookUrl, agentType, onSaved }: CardProps) {
+  // A sales assistant answers on the business's own WhatsApp number. There is
+  // no shared platform number for it, so "Platform default" is not a choice.
+  const ownOnly = agentType === "sales";
+  // Who uses these details, for the messages below.
+  const job =
+    agentType === "sales" ? "The sales assistant" : agentType === "vasool" ? "Payment reminders" : "Reminders";
+  const [useOwn, setUseOwn] = useState(current.is_enabled || ownOnly);
   const [values, setValues] = useState<FormValues>(() => initialValues(def, current));
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -374,7 +382,7 @@ function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) 
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
 
-  const status = STATUS[current.status];
+  const status = ownOnly && current.status === "platform" ? STATUS.off : STATUS[current.status];
   const hasSaved =
     current.updated_at !== null;
   const applies = (f: FieldDef) => !f.showWhen || values[f.showWhen.field] === f.showWhen.is;
@@ -414,10 +422,10 @@ function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) 
       setMessage({
         ok: true,
         text: !useOwn
-          ? "Saved. Reminders use the platform default; your details are kept for later."
+          ? `Saved. ${job} use${job.endsWith("s") ? "" : "s"} the platform default; your details are kept for later.`
           : connectedLine(saved)
             ? "Saved, and your phone line is connected to the call server. Use “Send now” on a reminder to ring a real phone and be sure."
-            : "Saved. Reminders on this agent now use your details.",
+            : `Saved. ${job} on this agent now use${job.endsWith("s") ? "" : "s"} your details.`,
       });
     } catch (e) {
       setMessage({ ok: false, text: errorText(e, "Could not save these details.") });
@@ -427,7 +435,10 @@ function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) 
   }
 
   async function forget() {
-    if (!window.confirm(`Delete your saved ${def.title} details? Reminders go back to the platform default.`)) {
+    const after = ownOnly
+      ? "The sales assistant stops answering on WhatsApp until you add them again."
+      : `${job} go back to the platform default.`;
+    if (!window.confirm(`Delete your saved ${def.title} details? ${after}`)) {
       return;
     }
     setSaving(true);
@@ -435,7 +446,7 @@ function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) 
     try {
       const cleared = await forgetChannelSettings(agentId, def.channel);
       onSaved(cleared);
-      setUseOwn(false);
+      setUseOwn(ownOnly);
       setValues(initialValues(def, cleared));
       setMessage({ ok: true, text: "Your details were deleted." });
     } catch (e) {
@@ -482,6 +493,12 @@ function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) 
         action={<Badge tone={status.tone}>{status.label}</Badge>}
       />
       <CardBody className="space-y-5">
+        {ownOnly ? (
+          <p className="text-xs text-text-dim">
+            Customers message this number, so it must be the business's own. There is no shared number
+            for sales.
+          </p>
+        ) : (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <SegmentedControl
             aria-label={`Which ${def.title} details to use`}
@@ -500,6 +517,7 @@ function ChannelCard({ agentId, def, current, webhookUrl, onSaved }: CardProps) 
             </p>
           )}
         </div>
+        )}
 
         {current.note && (
           <p className="rounded-ctl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">
