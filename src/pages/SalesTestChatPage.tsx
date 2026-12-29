@@ -7,7 +7,7 @@ import Badge from "@/components/shared/Badge";
 import { Card, CardHeader } from "@/components/shared/Card";
 import WhatsAppBubble from "@/components/sales/WhatsAppBubble";
 import { useAgentStore } from "@/stores/agentStore";
-import { errorText, simulateSales } from "@/api/sales";
+import { errorText, listSalesConversations, listSalesMessages, simulateSales } from "@/api/sales";
 import type { SalesMessage, SimulateResult } from "@/types/sales";
 
 /**
@@ -35,15 +35,45 @@ function inr(v: string | number | null | undefined) {
 }
 
 function SourceLabel({ m }: { m: SalesMessage }) {
+  if (m.sender === "human") return <Badge icon={<UserRound size={11} />}>{m.sent_by ? `Sent by ${m.sent_by}` : "You"}</Badge>;
   if (m.sender === "ai") return <Badge tone="accent" icon={<Bot size={11} />}>AI</Badge>;
   if (m.saved_message_name) return <Badge tone="success" icon={<MessageSquareText size={11} />}>Saved: {m.saved_message_name}</Badge>;
   return <Badge icon={<ClipboardList size={11} />}>Fixed reply</Badge>;
 }
 
+// The problem: leaving this page (to take the chat over in Conversations, say)
+// and coming back made up a new pretend customer, so the chat was gone and the
+// owner's handover could not be tried. The customer is now remembered for each
+// agent in this browser, until "New customer".
+const customerKey = (agentId: string) => `sales-test-customer:${agentId}`;
+const newCustomer = () => String(Math.floor(Math.random() * 9000) + 1000);
+
+function rememberedCustomer(agentId: string | undefined): string {
+  if (!agentId) return newCustomer();
+  const saved = localStorage.getItem(customerKey(agentId));
+  if (saved && /^\d{4}$/.test(saved)) return saved;
+  const made = newCustomer();
+  localStorage.setItem(customerKey(agentId), made);
+  return made;
+}
+
+/** The chat so far, as the server recorded it. Internal notes are left out. */
+function linesFrom(messages: SalesMessage[]): Line[] {
+  const out: Line[] = [];
+  for (const m of messages) {
+    if (m.direction === "in") {
+      out.push({ id: m.id, from: "customer", text: m.body ?? "" });
+    } else if (m.sender !== "system") {
+      out.push({ id: m.id, from: "business", message: m });
+    }
+  }
+  return out;
+}
+
 export default function SalesTestChatPage() {
   const { slug } = useParams<{ slug: string }>();
   const agent = useAgentStore((s) => s.agents.find((a) => a.slug === slug) ?? null);
-  const [customer, setCustomer] = useState(() => String(Math.floor(Math.random() * 9000) + 1000));
+  const [customer, setCustomer] = useState(() => rememberedCustomer(agent?.id));
   const [lines, setLines] = useState<Line[]>([]);
   const [draft, setDraft] = useState("Hi");
   const [busy, setBusy] = useState(false);
@@ -56,6 +86,31 @@ export default function SalesTestChatPage() {
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth" });
   }, [lines]);
+
+  // The agent list may arrive after the first render: pick up its customer then.
+  const agentId = agent?.id;
+  useEffect(() => {
+    if (agentId) setCustomer(rememberedCustomer(agentId));
+  }, [agentId]);
+
+  // Coming back to the page: show this customer's chat so far.
+  useEffect(() => {
+    if (!agentId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const chats = await listSalesConversations(agentId);
+        const chat = chats.find((c) => c.is_simulated && c.customer_number === `sim-${customer}`);
+        const messages = chat ? await listSalesMessages(agentId, chat.id) : [];
+        if (!cancelled) setLines(linesFrom(messages));
+      } catch {
+        /* The chat can still go on; only the earlier lines are missing. */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [agentId, customer]);
 
   async function run(body: { text?: string; button_id?: string; button_title?: string }, shown: string) {
     if (!agent) return;
@@ -95,7 +150,9 @@ export default function SalesTestChatPage() {
   }
 
   function restart() {
-    setCustomer(String(Math.floor(Math.random() * 9000) + 1000));
+    const made = newCustomer();
+    if (agent) localStorage.setItem(customerKey(agent.id), made);
+    setCustomer(made);
     setLines([]);
     setDraft("Hi");
     setError(null);
