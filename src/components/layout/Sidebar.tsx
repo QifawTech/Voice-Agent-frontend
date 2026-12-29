@@ -53,7 +53,7 @@ export default function Sidebar({ open, onClose }: Props) {
             <span className="h-3 w-3 rounded-full bg-voice" />
           </div>
           <span className="font-display text-base font-bold tracking-tight text-text">
-            Voice Agent
+            Catice
           </span>
         </div>
         <button

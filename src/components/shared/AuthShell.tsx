@@ -17,7 +17,7 @@ interface Props {
  * like the console it leads to. The brand mark is the same ink-and-saffron
  * disc the sidebar uses; identity lives there, not in an accented headline word.
  */
-export default function AuthShell({ title = "Voice Agent", subtitle, children, footer }: Props) {
+export default function AuthShell({ title = "Catice", subtitle, children, footer }: Props) {
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg p-4">
       {/* Same ambient treatment as DashboardLayout — not decorative orbs. */}
